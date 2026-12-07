@@ -1,6 +1,6 @@
 # 启动
 
-Git 不会用先看 [TONEW.md](./TONEW.md)。前后端按 [base-API.md](./base-API.md) v1.6.1 对接。学号注册登录保留，微信登录还要加。本机和 `https://simpleyi.site` 现在跑的仍是旧进程，除学号注册登录外，响应不要当成新接口；线上旧进程见 [STATUE.md](./STATUE.md)。表结构看 [../sql/README.md](../sql/README.md)，现有库还没有微信 openid。
+Git 不会用先看 [TONEW.md](../course/TONEW.md)。前后端按 [base-API.md](./base-API.md) v1.6.1 对接。学号注册登录保留，微信登录还要加。本机和 `https://simpleyi.site` 现在跑的仍是旧进程，除学号注册登录外，响应不要当成新接口；线上旧进程见 [STATUE.md](./STATUE.md)。表结构看 [../../sql/README.md](../../sql/README.md)，现有库还没有微信 openid。
 
 需要：Git、JDK 17+、Maven、[微信开发者工具](https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html)。前端不用在本机装数据库，也不用在本机起后端。后端写接口时才需要本机的 MySQL 和 Redis，可以用仓库里的 `docker-compose.yml`。
 
