@@ -91,8 +91,23 @@ function presentGoods(g) {
     sellerAvatar: seller.avatarUrl || '',
     sellerInitial: (seller.nickname || '同').slice(0, 1),
     categoryName: (g.category && g.category.name) || '',
-    aliasText: Array.isArray(g.aliases) ? g.aliases.filter(Boolean).join('、') : ''
+    aliasText: Array.isArray(g.aliases) ? g.aliases.filter(Boolean).join('、') : '',
+    bookKindLabel: g.book && g.book.bookKind ? labelOf('bookKind', g.book.bookKind) : '',
+    bookGradeLabel: g.book && g.book.grade ? labelOf('bookGrade', g.book.grade) : '',
+    bookSourceLabel: g.book && g.book.gradeSource ? labelOf('bookGradeSource', g.book.gradeSource) : '',
+    bookDefectText: bookDefectText(g.book)
   })
+}
+
+function bookDefectText(book) {
+  const defects = book && book.defects
+  if (!Array.isArray(defects) || !defects.length) return ''
+  const labels = []
+  defects.forEach((item) => {
+    const label = labelOf('bookDefect', item && item.type)
+    if (label && label !== '未知' && labels.indexOf(label) < 0) labels.push(label)
+  })
+  return labels.join('、')
 }
 
 function unwrapList(data) {

@@ -1,6 +1,6 @@
 # 校园二手交易平台 · Base API
 
-v1.7（2026-12-07）。交易、支付、聊天、申诉和原有 AI 仍按 v1.6.2。这一版在旁边增加纸质书成色评估，见 §15。线上地址和库名不变。
+v1.8（2026-12-07）。交易、支付、聊天、申诉和原有 AI 仍按 v1.6.2。纸质书成色评估见 §15。线上地址和库名不变。
 
 线上 `https://simpleyi.site` 仍是改正前的进程，已部署行为见 [STATUE.md](./STATUE.md)。本文是下一版约定。改代码前以本文为准；与本文冲突的旧字段、旧状态机和旧路径停止使用。
 
@@ -248,7 +248,7 @@ QQ：   (?:qq|扣扣|企鹅)[\s:：]*[1-9]\d{4,10}
 
 limits：`payTimeoutMinutes` 15，`priceMin` 1，`priceMax` 9999900，标题 2–30，描述 1–500，同义叫法每条 1–20、最多 5 条，交易说明 100，商品图 1–9 张、单张 5242880 字节，昵称 16，简介 60，消息 1–500，申诉说明 10–500、证据最多 3 张，举报说明 1–300、证据最多 3 张，姓名 1–20，学院 1–30，`aiDailyDraft` 20，`aiDailyQuote` 20，`aiTimeoutSeconds` 10。
 
-楼栋：`id`、`name`、`areaId`、`areaName`、`type`、`meetupPoint`、`sort`。停用的不返回。「同区」比 `areaId`。分类：`id`、`name`、`icon`、`sort`。`icon` 对应小程序本地图片。初始分类：教材书籍、数码电子、宿舍电器、生活日用、运动户外、服饰鞋包、考研考证、其他。
+楼栋：`id`、`name`、`areaId`、`areaName`、`type`、`meetupPoint`、`sort`。停用的不返回。「同区」比 `areaId`。分类：`id`、`name`、`icon`、`sort`、`book`。`icon` 对应小程序本地图片。`icon=books` 时 `book` 为 true，这是「教材书籍」。发布表单不提供 `book=true` 的分类；列表筛选仍返回它，用来找已经发布的书。初始分类：教材书籍、数码电子、宿舍电器、生活日用、运动户外、服饰鞋包、考研考证、其他。
 
 通知类型：`VERIFICATION_APPROVED`、`VERIFICATION_REJECTED`、`ORDER_CREATED`（卖家）、`ORDER_PAID`（卖家，表示已进入待面交）、`ORDER_CANCELLED`、`PAYMENT_MOCK_REFUNDED`、`ORDER_COMPLETED`、`DISPUTE_OPENED`、`DISPUTE_WITHDRAWN`、`DISPUTE_RESOLVED`、`CHAT_MESSAGE`、`REPORT_HANDLED`（只发给提交人）、`GOODS_REMOVED`、`BOOK_CONDITION`（成色异议建议，买卖双方）。列表项含 `title`、`content`、`ref: { type: ORDER|GOODS|REPORT, id }`、`read`、`createdAt`。`CHAT_MESSAGE` 的 `ref` 是该订单，点进去打开这单的聊天。通知列表本身不能回复。
 
@@ -340,7 +340,7 @@ limits：`payTimeoutMinutes` 15，`priceMin` 1，`priceMax` 9999900，标题 2�
 | 管理员恢复 | `OFF_SHELF` |
 | 卖家删除 | `DELETED`。存在未结束订单时 409 `GOODS_NOT_EDITABLE` |
 
-列表项：`id`、`title`、`coverUrl`、`price`、`originalPrice`、`condition`、`bookGrade`、`gradeSource`、`status`、`category`、`meetupBuilding`、`seller`（含 `relation`）、`createdAt`。不是纸质书时 `bookGrade` 和 `gradeSource` 为 `null`。详情另有 `description`、`aliases`、`tradeNote`、`images[]`、`book`、`viewCount`、`seller.verified`、`viewer`（`isMine`、`canBuy`、`activeOrderId`）、`removedReason`（仅卖家）、`updatedAt`。纸质书的 `images[]` 多一个 `role`。`book` 见 §15；普通商品为 `null`。
+列表项：`id`、`title`、`coverUrl`、`price`、`originalPrice`、`condition`、`bookGrade`、`gradeSource`、`status`、`category`、`meetupBuilding`、`seller`（含 `relation`）、`createdAt`。不是纸质书时 `bookGrade` 和 `gradeSource` 为 `null`。详情另有 `description`、`aliases`、`tradeNote`、`images[]`、`book`、`viewCount`、`seller.verified`、`viewer`（`isMine`、`canBuy`、`activeOrderId`）、`removedReason`（仅卖家）、`updatedAt`。纸质书的 `images[]` 多一个 `role`。`book` 见 §15；普通商品为 `null`。商品上的 `category` 含 `id`、`name`、`icon`、`book`。
 
 详情里的标题、描述、标价、图片都是卖家确认后的内容。响应里没有 `suggestedPrice`、没有模型草稿、没有 `canChat`。建议价只走 §12，页面和标价分开，并标明「仅供参考」。`activeOrderId` 仅当查看者是该商品未结束订单的买家时返回。
 
@@ -352,7 +352,7 @@ limits：`payTimeoutMinutes` 15，`priceMin` 1，`priceMax` 9999900，标题 2�
 | --- | --- |
 | title | 必填，2–30，无联系方式 |
 | description | 必填，1–500，无联系方式 |
-| categoryId | 必填，启用中的分类 |
+| categoryId | 必填，启用中的分类。`book=true` 的分类不能用于新发布，也不能从别的分类改进来，返回 400，字段 `categoryId`。已经在这个分类、且没有成色记录的旧商品，编辑时可以保留原分类 |
 | condition | 必填 |
 | price | 必填，1–9999900 分。这是标价 |
 | originalPrice | 可选，1–99999900。编辑时 `null` 清空 |
@@ -552,7 +552,9 @@ Redis 键都加 `campus:`：`lock:goods:{id}` 5 秒；`idem:{userId}:{key}` 10 �
 
 **建议价** `POST /api/ai/quotes`。登录即可，含未认证。请求只收 `{ "goodsId" }`。商品须对调用者可见且仍可看详情；否则 404。
 
-服务端把该商品的标题、描述、成色、分类、同义叫法、标价和图片送给模型。成功：`{ "goodsId", "listPrice", "available": true, "suggestedPrice", "reason", "disclaimer": "仅供参考" }`。`suggestedPrice` 是整数分。`reason` 是 20–300 字，说明为什么给出这个价，须结合图片和成色等可见信息，不能含电话、微信、QQ 或邮箱。下单不读这两个值。这不是议价话术，不教买家怎么砍价。
+服务端把该商品的标题、描述、成色、分类、同义叫法、标价和图片送给模型。成功：`{ "goodsId", "listPrice", "available": true, "suggestedPrice", "reason", "disclaimer": "仅供参考" }`。`suggestedPrice` 是整数分。`reason` 是 20–300 字，说明为什么给出这个价，须结合图片和成色等可见信息，不能含电话、微信、QQ 或邮箱。下单不读这两个值。这不是议价话术，不教买家怎么砍价。纸质书同样调用本接口。「教材书籍」上的档位、瑕疵和参考区间见 §15，不替代这里的建议价。
+
+草稿可选分类不含 `book=true` 的分类。模型仍返回该分类时，`categoryId` 为 null，其余字段照常。
 
 失败或超过 10 秒：HTTP 200，`{ "goodsId", "listPrice", "available": false, "hint": "暂无建议价" }`。响应里没有 `suggestedPrice` 和 `reason`，也不用成色区间中点顶上。记 `AI_QUOTE_FAILED`。
 
@@ -620,7 +622,9 @@ Redis 键都加 `campus:`：`lock:goods:{id}` 5 秒；`idem:{userId}:{key}` 10 �
 
 ## 15. 纸质书成色
 
-只评估校园里的纸质书。普通商品仍用原来的 `NEW` 到 `POOR`，不走本节。书发布后分类固定为「教材书籍」。商品上的 `condition` 由书的档位映射，方便旧列表：`A→LIKE_NEW`，`B→GOOD`，`C→FAIR`，`D` 和 `E→POOR`。筛选书用 `bookGrade`，不要拿 `condition` 当成 A–E。
+只评估「教材书籍」里的实体书。其它分类仍只用 §12 的「看建议价」，成色用 `NEW` 到 `POOR`。已经按本节发布的书，详情在建议价之外另有 `book`：档位、来源、瑕疵和说明。没有成色记录的旧商品即使分类是「教材书籍」，`book` 仍为 null，页面只保留建议价。
+
+新的纸质书只能从本节发布，分类由服务端写成「教材书籍」。`POST /api/goods` 不能新建这个分类的商品，也不能把其它分类改成它。商品上的 `condition` 由书的档位映射，方便旧列表：`A→LIKE_NEW`，`B→GOOD`，`C→FAIR`，`D` 和 `E→POOR`。筛选书用 `bookGrade`，不要拿 `condition` 当成 A–E。
 
 档位：`A` 几乎全新；`B` 有折角或铅笔痕迹；`C` 有钢笔笔记；`D` 缺页或水渍；`E` 破损。同时有多种痕迹时取更差的一档。页面文案用「以下为卖家确认的成色」或「以下为卖家自报的成色」，不写平台保证成色。
 
@@ -694,3 +698,4 @@ Redis 键都加 `campus:`：`lock:goods:{id}` 5 秒；`idem:{userId}:{key}` 10 �
 | v1.6.1 | 2026-11-04 | 保留学号邮箱注册和学号密码登录，并增加微信登录与登录后绑定。学号注册的账号在注册时占用学号；仅微信建立的账号在校园认证时写入学号。两种方式绑定后进入同一个用户 |
 | v1.6.2 | 2026-11-16 | 建议价成功响应增加 `reason`。服务端把商品文案和图片送给模型，要求结合可见信息说明为什么是这个价；仍不做议价话术 |
 | v1.7 | 2026-12-07 | 增加纸质书成色评估：拍摄角色、过暗过糊拦截、A–E 与瑕疵框、卖家确认后发布、参考价区间、交接快照、七日成色异议和抽检。不改普通商品成色，不改价，不做平台终裁 |
+| v1.8 | 2026-12-07 | 「教材书籍」只能走成色评估后发布。普通发布不再接收这个分类。建议价仍对所有可见商品开放，纸质书的档位和瑕疵是额外信息 |

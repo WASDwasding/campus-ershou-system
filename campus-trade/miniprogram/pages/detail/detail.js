@@ -112,6 +112,10 @@ Page({
     wx.navigateTo({ url: '/pages/order-detail/order-detail?id=' + this.data.item.viewer.activeOrderId })
   },
   edit() {
+    if (this.data.item && this.data.item.book) {
+      wx.showToast({ title: '纸质书成色不能在这里改', icon: 'none' })
+      return
+    }
     session.setEditGoods(this.data.item.id)
     wx.switchTab({ url: '/pages/publish/publish' })
   },

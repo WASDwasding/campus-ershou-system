@@ -223,7 +223,7 @@ class V161RulesIT {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title":"规则测试书","description":"几乎全新","categoryId":1,"condition":"LIKE_NEW","price":1500,
+                                {"title":"规则测试书","description":"几乎全新","categoryId":2,"condition":"LIKE_NEW","price":1500,
                                  "imageFileIds":["%s"],"meetupBuildingId":1}
                                 """.formatted(fileId)))
                 .andExpect(status().isOk())

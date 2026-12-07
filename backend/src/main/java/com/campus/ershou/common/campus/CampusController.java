@@ -29,8 +29,12 @@ public class CampusController {
 
     @GetMapping("/api/categories")
     public ApiResponse<Map<String, Object>> categories() {
+        List<CategoryView> list = categoryMapper.listEnabled();
+        for (CategoryView category : list) {
+            category.setBook("books".equals(category.getIcon()));
+        }
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("list", categoryMapper.listEnabled());
+        data.put("list", list);
         return ApiResponse.ok(data);
     }
 

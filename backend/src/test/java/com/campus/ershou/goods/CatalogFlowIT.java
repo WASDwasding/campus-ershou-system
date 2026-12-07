@@ -205,7 +205,7 @@ class CatalogFlowIT {
 
     private static String goodsJson(String imageId) {
         return """
-                {"title":"高等数学教材","description":"九成新","categoryId":1,"condition":"GOOD","price":1500,
+                {"title":"高等数学教材","description":"九成新","categoryId":2,"condition":"GOOD","price":1500,
                  "aliases":["高数"],"imageFileIds":["%s"],"meetupBuildingId":1,"tradeNote":"宿舍楼下"}
                 """.formatted(imageId);
     }

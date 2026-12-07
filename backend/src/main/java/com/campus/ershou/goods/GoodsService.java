@@ -142,6 +142,9 @@ public class GoodsService {
             throw ApiException.of(ErrorCode.PUBLISH_BANNED);
         }
         CheckedGoods checked = check(sellerId, request);
+        if (booksCategory(checked.categoryId())) {
+            throw booksCategoryError();
+        }
         GoodsRow goods = new GoodsRow();
         goods.setSellerId(sellerId);
         apply(goods, checked);
@@ -165,6 +168,9 @@ public class GoodsService {
             throw ApiException.of(ErrorCode.GOODS_NOT_EDITABLE);
         }
         CheckedGoods checked = check(sellerId, request);
+        if (booksCategory(checked.categoryId()) && !checked.categoryId().equals(existing.getCategoryId())) {
+            throw booksCategoryError();
+        }
         if (!existing.getPrice().equals(checked.price())) {
             log.info("GOODS_PRICE_CHANGED goodsId={} from={} to={}", goodsId, existing.getPrice(), checked.price());
         }
@@ -672,6 +678,7 @@ public class GoodsService {
         data.put("id", category.getId());
         data.put("name", category.getName());
         data.put("icon", category.getIcon());
+        data.put("book", "books".equals(category.getIcon()));
         return data;
     }
 
@@ -701,6 +708,19 @@ public class GoodsService {
             }
         }
         return rows;
+    }
+
+    private boolean booksCategory(Long categoryId) {
+        if (categoryId == null) {
+            return false;
+        }
+        CategoryView category = categoryMapper.findEnabledById(categoryId);
+        return category != null && "books".equals(category.getIcon());
+    }
+
+    private static ApiException booksCategoryError() {
+        return ApiException.validation(List.of(new FieldErrorItem(
+                "categoryId", "教材书籍请先完成纸质书成色评估后再发布")));
     }
 
     private static boolean sellerIdEquals(GoodsRow goods, long userId) {
