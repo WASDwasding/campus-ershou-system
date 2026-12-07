@@ -22,8 +22,8 @@ spring:
     throw-exception-if-no-handler-found: true
   servlet:
     multipart:
-      max-file-size: 6MB
-      max-request-size: 6MB
+      max-file-size: 20MB
+      max-request-size: 22MB
   datasource:
     # 会被 application-local.yml 覆盖。本机推荐 3307（见 sql/start-local-mysql.sh），不要拿系统 3306 去套 campus 密码。
     url: jdbc:mysql://127.0.0.1:3306/campus_ershou?useUnicode=true&characterEncoding=UTF-8&connectionCollation=utf8mb4_unicode_ci&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false

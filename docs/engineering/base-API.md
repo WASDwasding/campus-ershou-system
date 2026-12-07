@@ -1,6 +1,6 @@
 # 校园二手交易平台 · Base API
 
-v1.9（2026-12-07）。交易、支付、聊天、申诉和原有 AI 仍按 v1.6.2。纸质书成色评估见 §15。线上地址和库名不变。
+v1.11（2026-12-07）。交易、支付、聊天、申诉和原有 AI 仍按 v1.6.2。纸质书成色评估见 §15。线上地址和库名不变。
 
 线上 `https://simpleyi.site` 仍是改正前的进程，已部署行为见 [STATUE.md](./STATUE.md)。本文是下一版约定。改代码前以本文为准；与本文冲突的旧字段、旧状态机和旧路径停止使用。
 
@@ -246,7 +246,7 @@ QQ：   (?:qq|扣扣|企鹅)[\s:：]*[1-9]\d{4,10}
 | reportStatus | `PENDING` 待处理，`DISMISSED` 已驳回，`REMOVED` 已下架 |
 | messageType | `TEXT` 文字 |
 
-limits：`payTimeoutMinutes` 15，`priceMin` 1，`priceMax` 9999900，标题 2–30，描述 1–500，同义叫法每条 1–20、最多 5 条，交易说明 100，商品图 1–9 张、单张 5242880 字节，昵称 16，简介 60，消息 1–500，申诉说明 10–500、证据最多 3 张，举报说明 1–300、证据最多 3 张，姓名 1–20，学院 1–30，`aiDailyDraft` 20，`aiDailyQuote` 20，`aiTimeoutSeconds` 10。
+limits：`payTimeoutMinutes` 15，`priceMin` 1，`priceMax` 9999900，标题 2–30，描述 1–500，同义叫法每条 1–20、最多 5 条，交易说明 100，商品图 1–9 张、单张 20971520 字节，昵称 16，简介 60，消息 1–500，申诉说明 10–500、证据最多 3 张，举报说明 1–300、证据最多 3 张，姓名 1–20，学院 1–30，`aiDailyDraft` 20，`aiDailyQuote` 20，`aiTimeoutSeconds` 10。
 
 楼栋：`id`、`name`、`areaId`、`areaName`、`type`、`meetupPoint`、`sort`。停用的不返回。「同区」比 `areaId`。分类：`id`、`name`、`icon`、`sort`、`book`。`icon` 对应小程序本地图片。`icon=books` 时 `book` 为 true，这是「教材书籍」。发布页和列表筛选都返回它。新发布选中这个分类后，改为走 §15，不能调用 `POST /api/goods`。初始分类：教材书籍、数码电子、宿舍电器、生活日用、运动户外、服饰鞋包、考研考证、其他。
 
@@ -298,7 +298,7 @@ limits：`payTimeoutMinutes` 15，`priceMin` 1，`priceMax` 9999900，标题 2�
 
 `GET /api/me/stats`：`onSaleCount`、`offShelfCount`、`soldCount`、`pendingOrderCount`、`sellingOrderCount`。`GET /api/me/badges`：`unreadMessages`、`unreadNotifications`、`buyerTodos`。
 
-**上传** 只收 JPEG、PNG、WebP，≤5 MB。按文件头判断，转成 JPEG（最长边 1600，缩略图 400），去掉 EXIF，文件名随机。公开用途直接给 URL；私有用途的 URL 是 10 分钟临时地址，业务里只存 `fileId`。引用 `fileId` 必须同时满足：存在、本人上传、用途匹配，否则 400 `FILE_NOT_USABLE`。私有图签名：`HMAC-SHA256(file.sign-key, fileId + "|" + size + "|" + exp)`，`size` 为空或 `thumb`。
+**上传** 只收 JPEG、PNG、WebP，≤20 MB。按文件头判断，转成 JPEG（最长边 1600，缩略图 400），去掉 EXIF，文件名随机。公开用途直接给 URL；私有用途的 URL 是 10 分钟临时地址，业务里只存 `fileId`。引用 `fileId` 必须同时满足：存在、本人上传、用途匹配，否则 400 `FILE_NOT_USABLE`。私有图签名：`HMAC-SHA256(file.sign-key, fileId + "|" + size + "|" + exp)`，`size` 为空或 `thumb`。
 
 | purpose | 谁能传 | 谁能看 |
 | --- | --- | --- |
@@ -503,7 +503,7 @@ WebSocket：`/ws/im`，请求头带 token。无效则关闭码 4401。客户端�
 
 ## 11. 举报与管理端
 
-举报 `POST /api/reports`，已认证：`{ "goodsId", "description", "evidenceFileIds" }`。说明 1–300 字。图片 0–3 张，用途 `EVIDENCE`，每张 ≤5 MB。商品须对调用者可见，不能举报自己的商品。
+举报 `POST /api/reports`，已认证：`{ "goodsId", "description", "evidenceFileIds" }`。说明 1–300 字。图片 0–3 张，用途 `EVIDENCE`，每张 ≤20 MB。商品须对调用者可见，不能举报自己的商品。
 
 同一人对同一商品已有 `PENDING` 举报：409 `DUPLICATE_REPORT`，不新建。上一张已驳回或已下架后可以再报。
 
@@ -600,7 +600,7 @@ Redis 键都加 `campus:`：`lock:goods:{id}` 5 秒；`idem:{userId}:{key}` 10 �
 | `DUPLICATE_REPORT` | 409 | 该商品已有自己的待处理举报 |
 | `VERIFICATION_NOT_PENDING` | 409 | 认证申请已被处理 |
 | `REPORT_ALREADY_HANDLED` | 409 | 举报已处理 |
-| `FILE_TOO_LARGE` | 413 | 超过 5 MB |
+| `FILE_TOO_LARGE` | 413 | 超过 20 MB |
 | `RATE_LIMITED` | 429 | 看 `Retry-After` |
 | `AI_DAILY_QUOTA` | 429 | 当日草稿、建议价或纸质书成色评估已满 20 次 |
 | `BOOK_ASSESSMENT_PENDING` | 409 | 成色评估尚未完成，或需要补拍 |
@@ -622,13 +622,13 @@ Redis 键都加 `campus:`：`lock:goods:{id}` 5 秒；`idem:{userId}:{key}` 10 �
 
 ## 15. 纸质书成色
 
-只评估「教材书籍」里的实体书。其它分类仍只用 §12 的「看建议价」，成色用 `NEW` 到 `POOR`。发布页选出「教材书籍」后，按本节拍摄封面、书脊、内页，教材另加版权页和 ISBN，先创建评估，卖家确认档位后再发布。已经按本节发布的书，详情在建议价之外另有 `book`：档位、来源、瑕疵和说明。没有成色记录的旧商品即使分类是「教材书籍」，`book` 仍为 null，页面只保留建议价。
+只评估「教材书籍」里的实体书。其它分类仍只用 §12 的「看建议价」，成色用 `NEW` 到 `POOR`。发布页选出「教材书籍」后，按本节拍摄封面、书脊、内页，教材另加版权页，先创建评估，卖家确认档位后再发布。ISBN 可以不填。已经按本节发布的书，详情在建议价之外另有 `book`：档位、来源、瑕疵和说明。没有成色记录的旧商品即使分类是「教材书籍」，`book` 仍为 null，页面只保留建议价。
 
 新的纸质书只能从本节发布，分类由服务端写成「教材书籍」。`POST /api/goods` 不能新建这个分类的商品，也不能把其它分类改成它。商品上的 `condition` 由书的档位映射，方便旧列表：`A→LIKE_NEW`，`B→GOOD`，`C→FAIR`，`D` 和 `E→POOR`。筛选书用 `bookGrade`，不要拿 `condition` 当成 A–E。
 
 档位：`A` 几乎全新；`B` 有折角或铅笔痕迹；`C` 有钢笔笔记；`D` 缺页或水渍；`E` 破损。同时有多种痕迹时取更差的一档。页面文案用「以下为卖家确认的成色」或「以下为卖家自报的成色」，不写平台保证成色。
 
-照片角色：`COVER` 封面、`SPINE` 书脊、`INNER` 内页、`COPYRIGHT` 版权页。封面、书脊、内页三张缺一不可。版权页不计入这三张。教材必须另传版权页和 ISBN；专业书、文学书、闲书不强制版权页。少于三张内容照片不能标 `A` 或 `B`。
+照片角色：`COVER` 封面、`SPINE` 书脊、`INNER` 内页、`COPYRIGHT` 版权页。封面、书脊、内页三张缺一不可。版权页不计入这三张。教材必须另传版权页；专业书、文学书、闲书不强制版权页。ISBN 对所有书类都可选。少于三张内容照片不能标 `A` 或 `B`。
 
 过暗或模糊的照片在识别前返回 400，字段 `photos`，不创建评估。弱光和发黄不承诺判准。
 
@@ -663,7 +663,7 @@ Redis 键都加 `campus:`：`lock:goods:{id}` 5 秒；`idem:{userId}:{key}` 10 �
 
 **发布** `POST /api/books/goods`。已认证，且未被禁止再发布。评估必须是本人的，`status=DONE`。`NEED_RETAKE`、`QUEUED`、`RUNNING`、`FAILED` 返回 409 `BOOK_ASSESSMENT_PENDING`。一次评估只能发布一次，再次发布 409 `BOOK_ASSESSMENT_USED`。
 
-请求：`assessmentId`、`title`（2–30）、`description`（1–500）、`bookKind`（须与评估一致）、`edition`（可选，最多 40）、`isbn`（教材必填，10 或 13 位，可带连字符）、`grade`（A–E）、`price`、`originalPrice`（可选）、`meetupBuildingId`、`aliases`、`tradeNote`。照片用评估里的那一组，请求里不要再传 `imageFileIds`。标价只采用这里的 `price`。
+请求：`assessmentId`、`title`（2–30）、`description`（1–500）、`bookKind`（须与评估一致）、`edition`（可选，最多 40）、`isbn`（可选；填写时为 10 或 13 位，可带连字符）、`grade`（A–E）、`price`、`originalPrice`（可选）、`meetupBuildingId`、`aliases`、`tradeNote`。照片用评估里的那一组，请求里不要再传 `imageFileIds`。标价只采用这里的 `price`。
 
 卖家选择的档位和评估档位一致，且这次不是低置信：`gradeSource=MODEL_CONFIRMED`。否则 `gradeSource=SELLER_REPORTED`，包括低置信时自己选的档位，以及和模型不一致的档位。
 
@@ -700,3 +700,5 @@ Redis 键都加 `campus:`：`lock:goods:{id}` 5 秒；`idem:{userId}:{key}` 10 �
 | v1.7 | 2026-12-07 | 增加纸质书成色评估：拍摄角色、过暗过糊拦截、A–E 与瑕疵框、卖家确认后发布、参考价区间、交接快照、七日成色异议和抽检。不改普通商品成色，不改价，不做平台终裁 |
 | v1.8 | 2026-12-07 | 「教材书籍」只能走成色评估后发布。普通发布不再接收这个分类。建议价仍对所有可见商品开放，纸质书的档位和瑕疵是额外信息 |
 | v1.9 | 2026-12-07 | 发布页展示「教材书籍」。选中后进入成色评估，不再从发布表单里藏掉这个分类 |
+| v1.10 | 2026-12-07 | 图片上传上限从 5 MB 改为 20 MB |
+| v1.11 | 2026-12-07 | 纸质书 ISBN 改为可选。填写时仍须是 10 位或 13 位数字 |

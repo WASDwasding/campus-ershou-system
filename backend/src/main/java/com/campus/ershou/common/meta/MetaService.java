@@ -132,7 +132,7 @@ public class MetaService {
         limits.put("aliasMax", 20);
         limits.put("tradeNoteMax", 100);
         limits.put("goodsImageMaxCount", 9);
-        limits.put("goodsImageMaxBytes", 5_242_880);
+        limits.put("goodsImageMaxBytes", 20 * 1024 * 1024);
         limits.put("nicknameMax", 16);
         limits.put("bioMax", 60);
         limits.put("messageMin", 1);

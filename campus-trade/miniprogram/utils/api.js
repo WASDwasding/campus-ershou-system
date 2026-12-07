@@ -1,6 +1,6 @@
 const { raw, upload } = require('./request')
 
-const MAX_FILE_SIZE = 5242880
+const MAX_FILE_SIZE = 20 * 1024 * 1024
 
 let metaTask = null
 let metaData = null
@@ -271,7 +271,7 @@ function pickFiles(purpose, max, kept) {
         const files = res.tempFiles || []
         const stop = (i, err) => {
           wx.hideLoading()
-          const message = '第 ' + (i + 1) + ' 张' + (err.code === 'FILE_TOO_LARGE' ? '超过 5MB' : '上传失败：' + (err.message || '请重试'))
+          const message = '第 ' + (i + 1) + ' 张' + (err.code === 'FILE_TOO_LARGE' ? '超过 20MB' : '上传失败：' + (err.message || '请重试'))
           if (!ids.length) {
             reject(Object.assign({}, err, { message }))
             return

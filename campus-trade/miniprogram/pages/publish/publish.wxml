@@ -19,7 +19,7 @@
     <!-- 卡片一：照片 -->
     <view class="card box" wx:if="{{bookFlow}}">
       <view class="section-title">实体书照片</view>
-      <view class="hint">封面、书脊、内页都要拍。教材还要版权页。单张不超过 5 MB，过暗或模糊会被退回。</view>
+      <view class="hint">封面、书脊、内页都要拍。教材还要版权页。单张不超过 20 MB，过暗或模糊会被退回。</view>
       <view class="photos">
         <view class="slot" wx:for="{{bookSlots}}" wx:key="role">
           <view class="ph" hover-class="add-press" bindtap="chooseSlot" data-role="{{item.role}}">
@@ -37,7 +37,7 @@
 
     <view class="card box" wx:else>
       <view class="section-title">照片</view>
-      <view class="hint">1–9 张，JPEG / PNG / WebP，单张不超过 5 MB。第一张是封面。</view>
+      <view class="hint">1–9 张，JPEG / PNG / WebP，单张不超过 20 MB。第一张是封面。</view>
       <view class="photos">
         <view class="ph" wx:for="{{images}}" wx:key="fileId">
           <image class="ph-img" src="{{item.url}}" mode="aspectFill" />
@@ -95,7 +95,7 @@
         </picker>
         <view class="label">版本（可选）</view>
         <input class="inp" maxlength="40" value="{{form.edition}}" bindinput="setF" data-k="edition" />
-        <view class="label">ISBN{{textbook ? '' : '（可选）'}}</view>
+        <view class="label">ISBN（可选）</view>
         <input class="inp" value="{{form.isbn}}" bindinput="setF" data-k="isbn" placeholder="10 或 13 位" placeholder-class="inp-ph" />
         <view class="label" wx:if="{{assessmentStatus === 'DONE'}}">确认成色</view>
         <picker wx:if="{{assessmentStatus === 'DONE'}}" range="{{bookGradeNames}}" bindchange="onBookGrade">
