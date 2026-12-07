@@ -35,7 +35,7 @@ import java.util.Set;
 public class FileService {
 
     public static final Set<String> PURPOSES = Set.of("GOODS", "AVATAR", "IM", "VERIFICATION", "EVIDENCE");
-    private static final int MAX_BYTES = 5_242_880;
+    private static final int MAX_BYTES = 20 * 1024 * 1024;
     private static final int FULL_EDGE = 1600;
     private static final int THUMB_EDGE = 400;
 

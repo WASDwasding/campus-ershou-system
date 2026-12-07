@@ -34,7 +34,7 @@ Page({
       success: (res) => {
         const f = res.tempFiles && res.tempFiles[0]
         if (!f) return
-        if (f.size > 5242880) return wx.showToast({ title: '超过 5MB', icon: 'none' })
+        if (f.size > 20 * 1024 * 1024) return wx.showToast({ title: '超过 20MB', icon: 'none' })
         api.upload(f.tempFilePath, 'AVATAR').then((data) => {
           this.setData({
             avatarFileId: data.fileId,

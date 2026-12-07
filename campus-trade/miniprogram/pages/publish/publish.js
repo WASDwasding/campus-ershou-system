@@ -4,7 +4,7 @@ const { showError } = require('../../utils/request')
 const { yuanToFen, fenToYuan, chars, hasContact, imageUrl } = require('../../utils/format')
 
 const MAX_IMAGES = 9
-const MAX_FILE_SIZE = 5242880
+const MAX_FILE_SIZE = 20 * 1024 * 1024
 
 function emptyForm() {
   return { title: '', description: '', priceYuan: '', originalYuan: '', tradeNote: '', aliasesText: '', prompt: '', isbn: '', edition: '' }
@@ -232,7 +232,7 @@ Page({
         const file = (res.tempFiles || [])[0]
         if (!file) return
         if (file.size > MAX_FILE_SIZE) {
-          wx.showToast({ title: '图片超过 5MB', icon: 'none' })
+          wx.showToast({ title: '图片超过 20MB', icon: 'none' })
           return
         }
         this._uploading = true
@@ -289,7 +289,7 @@ Page({
           }
           const f = files[i]
           if (f.size > MAX_FILE_SIZE) {
-            stop(i, '超过 5MB，已保留前面的图片')
+            stop(i, '超过 20MB，已保留前面的图片')
             return
           }
           wx.showLoading({ title: '上传 ' + (i + 1) + '/' + files.length, mask: true })
@@ -391,8 +391,8 @@ Page({
       wx.showToast({ title: '请上传' + name, icon: 'none' })
       return
     }
-    if (this.data.textbook && !/^\d{10}$|^\d{13}$/.test(fields.isbn.replace(/[-\s]/g, ''))) {
-      wx.showToast({ title: '教材 ISBN 为 10 或 13 位数字', icon: 'none' })
+    if (fields.isbn && !/^\d{10}$|^\d{13}$/.test(fields.isbn.replace(/[-\s]/g, ''))) {
+      wx.showToast({ title: 'ISBN 为 10 或 13 位数字', icon: 'none' })
       return
     }
     const key = this.photoKey(fields.bookKind)

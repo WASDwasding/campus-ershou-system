@@ -113,7 +113,7 @@ public class BookPublishService {
         if (count(request.description()) < 1) {
             throw ApiException.validation(List.of(new FieldErrorItem("description", "描述长度为 1–500")));
         }
-        String isbn = isbn(request.isbn(), request.bookKind());
+        String isbn = isbn(request.isbn());
         BuildingView meetup = buildingMapper.findEnabledById(request.meetupBuildingId());
         if (meetup == null || !Boolean.TRUE.equals(meetup.getMeetupPoint())) {
             throw ApiException.validation(List.of(new FieldErrorItem("meetupBuildingId", "面交楼栋不可用")));
@@ -204,11 +204,8 @@ public class BookPublishService {
         return goodsService.detail(sellerId, goodsId);
     }
 
-    private static String isbn(String raw, String bookKind) {
+    private static String isbn(String raw) {
         if (raw == null) {
-            if ("TEXTBOOK".equals(bookKind)) {
-                throw ApiException.validation(List.of(new FieldErrorItem("isbn", "教材需要 ISBN")));
-            }
             return null;
         }
         String digits = raw.replace("-", "").replace(" ", "");

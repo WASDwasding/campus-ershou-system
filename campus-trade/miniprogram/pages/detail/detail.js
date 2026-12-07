@@ -137,7 +137,7 @@ Page({
         }
         wx.showModal({
           title: '上传凭证',
-          content: '可以上传 0–3 张图片，每张不超过 5MB。',
+          content: '可以上传 0–3 张图片，每张不超过 20MB。',
           confirmText: '选择图片',
           cancelText: '直接提交',
           success: (ask) => {
