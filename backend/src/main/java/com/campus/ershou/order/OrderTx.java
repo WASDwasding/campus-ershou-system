@@ -1,5 +1,6 @@
 package com.campus.ershou.order;
 
+import com.campus.ershou.book.BookSnapshotService;
 import com.campus.ershou.common.api.ApiException;
 import com.campus.ershou.common.api.ErrorCode;
 import com.campus.ershou.common.util.Randoms;
@@ -31,6 +32,7 @@ public class OrderTx {
     private final PaymentNotifyMapper paymentNotifyMapper;
     private final DisputeMapper disputeMapper;
     private final UserMapper userMapper;
+    private final BookSnapshotService bookSnapshots;
 
     public OrderTx(
             OrderMapper orderMapper,
@@ -38,7 +40,8 @@ public class OrderTx {
             PaymentMapper paymentMapper,
             PaymentNotifyMapper paymentNotifyMapper,
             DisputeMapper disputeMapper,
-            UserMapper userMapper
+            UserMapper userMapper,
+            BookSnapshotService bookSnapshots
     ) {
         this.orderMapper = orderMapper;
         this.goodsMapper = goodsMapper;
@@ -46,6 +49,7 @@ public class OrderTx {
         this.paymentNotifyMapper = paymentNotifyMapper;
         this.disputeMapper = disputeMapper;
         this.userMapper = userMapper;
+        this.bookSnapshots = bookSnapshots;
     }
 
     @Transactional
@@ -157,6 +161,7 @@ public class OrderTx {
             }
             orderMapper.insertEvent(order.getId(), "PAID", "COMPLETED", buyer ? "BUYER" : "SELLER",
                     buyer ? order.getBuyerId() : order.getSellerId());
+            bookSnapshots.onCompleted(order.getId(), order.getGoodsId());
             return true;
         }
         return false;
@@ -217,6 +222,7 @@ public class OrderTx {
             throw ApiException.of(ErrorCode.ORDER_STATUS_INVALID);
         }
         orderMapper.insertEvent(order.getId(), "DISPUTED", "COMPLETED", "ADMIN", null);
+        bookSnapshots.onCompleted(order.getId(), order.getGoodsId());
     }
 
     @Transactional

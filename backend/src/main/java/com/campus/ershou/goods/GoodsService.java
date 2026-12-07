@@ -1,5 +1,8 @@
 package com.campus.ershou.goods;
 
+import com.campus.ershou.book.BookCatalog;
+import com.campus.ershou.book.BookGrade;
+import com.campus.ershou.book.BookListing;
 import com.campus.ershou.common.api.ApiException;
 import com.campus.ershou.common.api.ErrorCode;
 import com.campus.ershou.common.api.FieldErrorItem;
@@ -56,6 +59,7 @@ public class GoodsService {
     private final FileUrls fileUrls;
     private final StringRedisTemplate redis;
     private final OrderService orderService;
+    private final BookCatalog bookCatalog;
 
     public GoodsService(
             GoodsMapper goodsMapper,
@@ -66,7 +70,8 @@ public class GoodsService {
             FileService fileService,
             FileUrls fileUrls,
             StringRedisTemplate redis,
-            OrderService orderService
+            OrderService orderService,
+            BookCatalog bookCatalog
     ) {
         this.goodsMapper = goodsMapper;
         this.categoryMapper = categoryMapper;
@@ -77,6 +82,7 @@ public class GoodsService {
         this.fileUrls = fileUrls;
         this.redis = redis;
         this.orderService = orderService;
+        this.bookCatalog = bookCatalog;
     }
 
     public Map<String, Object> list(long viewerId, GoodsListQuery query) {
@@ -95,6 +101,11 @@ public class GoodsService {
             query.setCondition(query.getCondition().trim().toUpperCase());
         } else {
             query.setCondition(null);
+        }
+        if (query.getBookGrade() != null && !query.getBookGrade().isBlank()) {
+            query.setBookGrade(query.getBookGrade().trim().toUpperCase());
+        } else {
+            query.setBookGrade(null);
         }
         prepareSort(query, viewer);
         List<GoodsRow> rows = goodsMapper.listOnSale(query);
@@ -147,6 +158,9 @@ public class GoodsService {
     public Map<String, Object> update(long sellerId, long goodsId, GoodsWriteRequest request) {
         UserEntity seller = requireVerified(sellerId);
         GoodsRow existing = requireSellerGoods(sellerId, goodsId);
+        if (bookCatalog.hasListing(goodsId)) {
+            throw ApiException.of(ErrorCode.GOODS_NOT_EDITABLE, "纸质书成色和照片不能用普通编辑改");
+        }
         if (!"ON_SALE".equals(existing.getStatus()) && !"OFF_SHELF".equals(existing.getStatus())) {
             throw ApiException.of(ErrorCode.GOODS_NOT_EDITABLE);
         }
@@ -179,6 +193,9 @@ public class GoodsService {
         String to = onShelf ? "ON_SALE" : "OFF_SHELF";
         if (!from.equals(goods.getStatus())) {
             throw ApiException.of(ErrorCode.GOODS_NOT_EDITABLE);
+        }
+        if (onShelf && bookCatalog.missingRequired(goodsId)) {
+            throw ApiException.validation(List.of(new FieldErrorItem("photos", "封面、书脊、内页不齐，不能上架")));
         }
         if (goodsMapper.changeStatus(goodsId, sellerId, from, to) != 1) {
             throw ApiException.of(ErrorCode.GOODS_NOT_EDITABLE);
@@ -238,7 +255,7 @@ public class GoodsService {
             goodsMapper.addFavoriteCount(goodsId, -1);
         }
         goods = goodsMapper.findById(goodsId);
-        return toCard(goods, viewer, imagesOf(List.of(goodsId)), false);
+        return toCard(goods, viewer, imagesOf(List.of(goodsId)), bookCatalog.summaries(List.of(goodsId)).get(goodsId), false);
     }
 
     public Map<String, Object> favorites(long userId, int page, int size) {
@@ -319,6 +336,9 @@ public class GoodsService {
         query.setSort(sort);
         if (query.getCondition() != null && !CONDITIONS.contains(query.getCondition())) {
             throw ApiException.validation(List.of(new FieldErrorItem("condition", "成色不合法")));
+        }
+        if (query.getBookGrade() != null && !BookGrade.GRADES.contains(query.getBookGrade())) {
+            throw ApiException.validation(List.of(new FieldErrorItem("bookGrade", "书籍成色不合法")));
         }
     }
 
@@ -501,16 +521,25 @@ public class GoodsService {
             return List.of();
         }
         Map<Long, List<GoodsImageRow>> images = imagesOf(rows.stream().map(GoodsRow::getId).toList());
+        Map<Long, BookListing> books = bookCatalog.summaries(rows.stream().map(GoodsRow::getId).toList());
         List<Map<String, Object>> list = new ArrayList<>();
         for (GoodsRow row : rows) {
-            list.add(toCard(row, viewer, images, mine));
+            list.add(toCard(row, viewer, images, books.get(row.getId()), mine));
         }
         return list;
     }
 
-    private Map<String, Object> toCard(GoodsRow goods, UserEntity viewer, Map<Long, List<GoodsImageRow>> images, boolean mine) {
+    private Map<String, Object> toCard(
+            GoodsRow goods,
+            UserEntity viewer,
+            Map<Long, List<GoodsImageRow>> images,
+            BookListing book,
+            boolean mine
+    ) {
         Catalog catalog = catalog(List.of(goods), viewer.getId());
         Map<String, Object> data = base(goods, catalog, images.getOrDefault(goods.getId(), List.of()));
+        data.put("bookGrade", book == null ? null : book.getGrade());
+        data.put("gradeSource", book == null ? null : book.getGradeSource());
         data.put("seller", seller(catalog.users.get(goods.getSellerId()), viewer, false));
         if (mine && "REMOVED".equals(goods.getStatus())) {
             data.put("removedReason", goods.getRemovedReason());
@@ -526,6 +555,11 @@ public class GoodsService {
         data.put("aliases", goodsMapper.listAliases(goods.getId()));
         data.put("tradeNote", goods.getTradeNote());
         data.put("images", imageList(images));
+        List<Map<String, Object>> bookPhotos = bookCatalog.photoCards(goods.getId());
+        if (bookPhotos != null) {
+            data.put("images", bookPhotos);
+        }
+        data.put("book", bookCatalog.detail(goods.getId()));
         data.put("viewCount", goods.getViewCount() == null ? 0 : goods.getViewCount());
         data.put("seller", seller(catalog.users.get(goods.getSellerId()), viewer, true));
         boolean mine = sellerIdEquals(goods, viewer.getId());

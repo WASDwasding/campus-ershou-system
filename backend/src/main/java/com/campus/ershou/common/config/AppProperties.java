@@ -28,6 +28,8 @@ public class AppProperties {
     private final Wx wx = new Wx();
     @NestedConfigurationProperty
     private final Ai ai = new Ai();
+    @NestedConfigurationProperty
+    private final Book book = new Book();
 
     public Jwt getJwt() {
         return jwt;
@@ -67,6 +69,10 @@ public class AppProperties {
 
     public Ai getAi() {
         return ai;
+    }
+
+    public Book getBook() {
+        return book;
     }
 
     public static class Jwt {
@@ -393,6 +399,18 @@ public class AppProperties {
 
         public void setBargainPerMinute(int bargainPerMinute) {
             this.bargainPerMinute = bargainPerMinute;
+        }
+    }
+
+    public static class Book {
+        private boolean sync = false;
+
+        public boolean isSync() {
+            return sync;
+        }
+
+        public void setSync(boolean sync) {
+            this.sync = sync;
         }
     }
 }

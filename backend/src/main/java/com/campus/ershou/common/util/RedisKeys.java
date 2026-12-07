@@ -86,4 +86,8 @@ public final class RedisKeys {
     public static String aiQuoteCount(long userId, String day) {
         return PREFIX + "ai:quote:count:" + userId + ":" + day;
     }
+
+    public static String bookAssessCount(long userId, String day) {
+        return PREFIX + "book:assess:count:" + userId + ":" + day;
+    }
 }

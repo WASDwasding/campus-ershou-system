@@ -33,6 +33,12 @@ public interface GoodsMapper {
             </if>
             <if test="categoryId != null">AND g.category_id = #{categoryId}</if>
             <if test="condition != null">AND g.condition_code = #{condition}</if>
+            <if test="bookGrade != null">
+              AND EXISTS (
+                SELECT 1 FROM book_listings bl
+                WHERE bl.goods_id = g.id AND bl.grade = #{bookGrade}
+              )
+            </if>
             <if test="minPrice != null">AND g.price &gt;= #{minPrice}</if>
             <if test="maxPrice != null">AND g.price &lt;= #{maxPrice}</if>
             <if test="meetupBuildingId != null">AND g.meetup_building_id = #{meetupBuildingId}</if>
@@ -316,6 +322,16 @@ public interface GoodsMapper {
 
     @Delete("DELETE FROM goods_images WHERE goods_id = #{goodsId}")
     int deleteImages(long goodsId);
+
+    @Delete("DELETE FROM goods_images WHERE goods_id = #{goodsId} AND file_id = #{fileId}")
+    int deleteImage(@Param("goodsId") long goodsId, @Param("fileId") String fileId);
+
+    @Update("""
+            UPDATE goods
+            SET status = 'OFF_SHELF', version = version + 1
+            WHERE id = #{id} AND seller_id = #{sellerId} AND status = 'ON_SALE'
+            """)
+    int offShelfOne(@Param("id") long id, @Param("sellerId") long sellerId);
 
     @Insert("INSERT INTO goods_images (goods_id, file_id, sort) VALUES (#{goodsId}, #{fileId}, #{sort})")
     int insertImage(GoodsImageRow image);

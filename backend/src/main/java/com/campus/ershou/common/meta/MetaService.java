@@ -83,6 +83,42 @@ public class MetaService {
         enums.put("messageType", List.of(
                 item("TEXT", "文字")
         ));
+        enums.put("bookGrade", List.of(
+                item("A", "几乎全新"),
+                item("B", "有折角或铅笔痕迹"),
+                item("C", "有钢笔笔记"),
+                item("D", "缺页或水渍"),
+                item("E", "破损")
+        ));
+        enums.put("bookKind", List.of(
+                item("TEXTBOOK", "教材"),
+                item("PROFESSIONAL", "专业书"),
+                item("LITERATURE", "文学书"),
+                item("LEISURE", "闲书")
+        ));
+        enums.put("bookPhotoRole", List.of(
+                item("COVER", "封面"),
+                item("SPINE", "书脊"),
+                item("INNER", "内页"),
+                item("COPYRIGHT", "版权页")
+        ));
+        enums.put("bookDefect", List.of(
+                item("FOLDED_CORNER", "折角"),
+                item("STAIN", "污渍"),
+                item("NOTE", "笔记"),
+                item("MISSING_PAGE", "缺页"),
+                item("WATER", "水渍"),
+                item("DAMAGE", "破损")
+        ));
+        enums.put("bookGradeSource", List.of(
+                item("MODEL_CONFIRMED", "卖家确认的成色"),
+                item("SELLER_REPORTED", "卖家自报")
+        ));
+        enums.put("bookSuggestion", List.of(
+                item("MATCH", "相符"),
+                item("MISMATCH", "不符"),
+                item("INSUFFICIENT", "证据不足")
+        ));
 
         Map<String, Object> limits = new LinkedHashMap<>();
         limits.put("payTimeoutMinutes", 15);
@@ -101,6 +137,8 @@ public class MetaService {
         limits.put("bioMax", 60);
         limits.put("messageMin", 1);
         limits.put("messageMax", 500);
+        limits.put("bookDisputeDays", 7);
+        limits.put("bookAssessPerDay", 20);
         limits.put("passwordMin", 8);
         limits.put("passwordMax", 64);
         limits.put("realNameMax", 20);

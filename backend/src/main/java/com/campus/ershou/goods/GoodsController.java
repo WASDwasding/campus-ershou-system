@@ -31,6 +31,7 @@ public class GoodsController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) String condition,
+            @RequestParam(required = false) String bookGrade,
             @RequestParam(required = false) Integer minPrice,
             @RequestParam(required = false) Integer maxPrice,
             @RequestParam(required = false) Long meetupBuildingId,
@@ -44,6 +45,7 @@ public class GoodsController {
         query.setKeyword(keyword);
         query.setCategoryId(categoryId);
         query.setCondition(condition);
+        query.setBookGrade(bookGrade);
         query.setMinPrice(minPrice);
         query.setMaxPrice(maxPrice);
         query.setMeetupBuildingId(meetupBuildingId);
