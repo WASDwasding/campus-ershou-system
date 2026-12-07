@@ -49,6 +49,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -142,6 +143,43 @@ class BookFlowIT {
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.data.fieldErrors[0].message").value(org.hamcrest.Matchers.containsString("过暗")));
         assertThat(UPSTREAM_CALLS.get()).isEqualTo(calls);
+    }
+
+    @Test
+    void ordinaryPublishCannotUseTheBooksCategory() throws Exception {
+        mockMvc.perform(get("/api/categories"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list[0].icon").value("books"))
+                .andExpect(jsonPath("$.data.list[0].book").value(true))
+                .andExpect(jsonPath("$.data.list[1].book").value(false));
+        String seller = login(SELLER_NO);
+        String fileId = upload(seller, bookJpeg("plain.jpg"));
+        String body = """
+                {"title":"普通发布","description":"不是纸质书评估","categoryId":%s,"condition":"GOOD","price":1500,
+                 "imageFileIds":["%s"],"meetupBuildingId":1}
+                """;
+        mockMvc.perform(post("/api/goods")
+                        .header("Authorization", "Bearer " + seller)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body.formatted(1, fileId)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.data.fieldErrors[0].field").value("categoryId"))
+                .andExpect(jsonPath("$.data.fieldErrors[0].message").value(org.hamcrest.Matchers.containsString("成色评估")));
+        MvcResult created = mockMvc.perform(post("/api/goods")
+                        .header("Authorization", "Bearer " + seller)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body.formatted(2, fileId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.book").value(nullValue()))
+                .andExpect(jsonPath("$.data.category.book").value(false))
+                .andReturn();
+        int goodsId = JsonPath.read(created.getResponse().getContentAsString(), "$.data.id");
+        mockMvc.perform(put("/api/goods/" + goodsId)
+                        .header("Authorization", "Bearer " + seller)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body.formatted(1, fileId)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.data.fieldErrors[0].field").value("categoryId"));
     }
 
     @Test

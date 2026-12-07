@@ -41,6 +41,15 @@
       <view class="hint extra-line" wx:if="{{item.aliasText}}">也叫：{{item.aliasText}}</view>
     </view>
 
+    <view class="card block" wx:if="{{item.book}}">
+      <view class="section-title">纸质书成色</view>
+      <view class="attrs">{{item.bookKindLabel}}{{item.bookKindLabel && item.bookGradeLabel ? ' · ' : ''}}{{item.bookGradeLabel}}{{item.bookSourceLabel ? ' · ' : ''}}{{item.bookSourceLabel}}</view>
+      <view class="hint extra-line" wx:if="{{item.book.disclaimer}}">{{item.book.disclaimer}}</view>
+      <view class="hint extra-line" wx:if="{{item.book.defectNote}}">{{item.book.defectNote}}</view>
+      <view class="hint extra-line" wx:if="{{item.bookDefectText}}">瑕疵：{{item.bookDefectText}}</view>
+      <view class="hint extra-line" wx:if="{{item.book.isbn}}">ISBN {{item.book.isbn}}</view>
+    </view>
+
     <view class="card block">
       <view class="section-title">建议价</view>
       <view class="btn btn-ai quote-btn" hover-class="btn-ai-press" bindtap="loadQuote">

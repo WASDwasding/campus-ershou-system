@@ -57,7 +57,8 @@ Page({
   prepare() {
     Promise.all([api.ensureMeta(), api.categories(), api.buildings({ meetupOnly: true })])
       .then(([meta, cats, buildings]) => {
-        const categories = Array.isArray(cats) ? cats : (cats && cats.list) || []
+        const all = Array.isArray(cats) ? cats : (cats && cats.list) || []
+        const categories = this.editId ? all : all.filter((c) => !c.book)
         const meetups = Array.isArray(buildings) ? buildings : (buildings && buildings.list) || []
         const conditions = (meta.enums && meta.enums.goodsCondition) || []
         this.setData({

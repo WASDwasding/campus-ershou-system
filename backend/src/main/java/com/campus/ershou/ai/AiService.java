@@ -257,6 +257,9 @@ public class AiService {
         StringBuilder text = new StringBuilder();
         text.append("分类只能从下面选择 categoryId：");
         for (CategoryView category : categories.values()) {
+            if ("books".equals(category.getIcon())) {
+                continue;
+            }
             text.append(category.getId()).append(' ').append(category.getName()).append('；');
         }
         text.append("condition 只能是 NEW、LIKE_NEW、GOOD、FAIR、POOR。");
@@ -409,7 +412,11 @@ public class AiService {
             return null;
         }
         long value = id.longValue();
-        return categories.containsKey(value) ? value : null;
+        CategoryView category = categories.get(value);
+        if (category == null || "books".equals(category.getIcon())) {
+            return null;
+        }
+        return value;
     }
 
     private static Integer cleanDraftPrice(Integer price) {

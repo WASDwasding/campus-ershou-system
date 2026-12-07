@@ -6,6 +6,7 @@ public class CategoryView {
     private String name;
     private String icon;
     private Integer sort;
+    private boolean book;
 
     public Long getId() {
         return id;
@@ -37,5 +38,13 @@ public class CategoryView {
 
     public void setSort(Integer sort) {
         this.sort = sort;
+    }
+
+    public boolean isBook() {
+        return book;
+    }
+
+    public void setBook(boolean book) {
+        this.book = book;
     }
 }
