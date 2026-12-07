@@ -1,6 +1,8 @@
 package com.campus.ershou.order;
 
 import com.campus.ershou.admin.AuditService;
+import com.campus.ershou.book.BookDisputeService;
+import com.campus.ershou.book.BookSnapshotService;
 import com.campus.ershou.common.api.ApiException;
 import com.campus.ershou.common.api.ErrorCode;
 import com.campus.ershou.common.api.FieldErrorItem;
@@ -79,6 +81,8 @@ public class OrderService {
     private final IdempotencyStore idempotencyStore;
     private final StringRedisTemplate redis;
     private final AppProperties props;
+    private final BookSnapshotService bookSnapshots;
+    private final BookDisputeService bookDisputes;
 
     public OrderService(
             OrderMapper orderMapper,
@@ -101,7 +105,9 @@ public class OrderService {
             GoodsLock goodsLock,
             IdempotencyStore idempotencyStore,
             StringRedisTemplate redis,
-            AppProperties props
+            AppProperties props,
+            BookSnapshotService bookSnapshots,
+            BookDisputeService bookDisputes
     ) {
         this.orderMapper = orderMapper;
         this.orderTx = orderTx;
@@ -124,6 +130,8 @@ public class OrderService {
         this.idempotencyStore = idempotencyStore;
         this.redis = redis;
         this.props = props;
+        this.bookSnapshots = bookSnapshots;
+        this.bookDisputes = bookDisputes;
     }
 
     public Map<String, Object> create(long userId, Long goodsId, Integer quantity, String idempotencyKey, String ip) {
@@ -534,6 +542,8 @@ public class OrderService {
         data.put("paymentEvents", paymentEvents(payments));
         DisputeRecord dispute = disputeMapper.findLatest(order.getId());
         data.put("dispute", dispute == null ? null : disputeView(dispute));
+        data.put("bookSnapshot", bookSnapshots.view(order.getId()));
+        data.put("bookDispute", bookDisputes.stored(order.getId()));
         data.put("allowedActions", viewerId == null ? List.of() : actions(order, viewerId));
         data.put("paidAt", Times.at(order.getPaidAt()));
         data.put("completedAt", Times.at(order.getCompletedAt()));

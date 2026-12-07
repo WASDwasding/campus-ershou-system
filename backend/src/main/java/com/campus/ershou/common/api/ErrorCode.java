@@ -53,6 +53,9 @@ public enum ErrorCode {
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "请求过于频繁"),
     LOGIN_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "登录失败次数过多，请稍后再试"),
     AI_DAILY_QUOTA(HttpStatus.TOO_MANY_REQUESTS, "当日 AI 次数已用完"),
+    BOOK_ASSESSMENT_PENDING(HttpStatus.CONFLICT, "成色评估尚未完成"),
+    BOOK_ASSESSMENT_USED(HttpStatus.CONFLICT, "这次评估已经用于发布"),
+    BOOK_DISPUTE_WINDOW(HttpStatus.CONFLICT, "已超过成色异议期限"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "服务器错误"),
     UPSTREAM_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "上游服务不可用");
 

@@ -92,6 +92,8 @@ app:
     draft-per-minute: 5
     quote-per-minute: 10
     bargain-per-minute: 10
+  book:
+    sync: false
 
 logging:
   pattern:

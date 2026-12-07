@@ -1,6 +1,6 @@
 # 校园二手交易平台 · Base API
 
-v1.6.2（2026-11-16）。商品、订单、支付、聊天、申诉、举报和 AI 仍按《软件需求规格说明书 V1.6》书写。登录按组内决定：保留学号注册和学号密码登录，并增加微信登录。技术栈：Spring Boot 3.4 / Java 17、MySQL 8、Redis、微信小程序。
+v1.7（2026-12-07）。交易、支付、聊天、申诉和原有 AI 仍按 v1.6.2。这一版在旁边增加纸质书成色评估，见 §15。线上地址和库名不变。
 
 线上 `https://simpleyi.site` 仍是改正前的进程，已部署行为见 [STATUE.md](./STATUE.md)。本文是下一版约定。改代码前以本文为准；与本文冲突的旧字段、旧状态机和旧路径停止使用。
 
@@ -115,6 +115,7 @@ QQ：   (?:qq|扣扣|企鹅)[\s:：]*[1-9]\d{4,10}
 | 创建支付单 / 模拟付款 | 各每人每小时 20 次 |
 | AI 草稿 | 北京时间每个自然日 20 次，成功和失败都计 |
 | AI 建议价 | 北京时间每个自然日 20 次，成功和失败都计 |
+| 纸质书成色评估 | 北京时间每个自然日 20 次，成功和失败都计 |
 | 发消息 | 每人每分钟 30 条 |
 | 举报 | 每人每天 10 次 |
 
@@ -181,6 +182,16 @@ QQ：   (?:qq|扣扣|企鹅)[\s:：]*[1-9]\d{4,10}
 | 支付 | POST | `/api/pay/notify/mock` | 签名，不用 token |
 | AI | POST | `/api/ai/goods-draft` | 已认证。草稿不写商品 |
 | AI | POST | `/api/ai/quotes` | 登录。参考价，不写订单 |
+| 纸质书 | POST | `/api/books/assessments` | 已认证。提交封面、书脊、内页，教材另加版权页 |
+| 纸质书 | GET | `/api/books/assessments/{assessmentId}` | 卖家本人 |
+| 纸质书 | POST | `/api/books/price-range` | 登录。参考区间，不改标价 |
+| 纸质书 | POST | `/api/books/goods` | 已认证，且未被禁止再发布。用一次评估发布 |
+| 纸质书 | DELETE | `/api/books/goods/{goodsId}/images/{fileId}` | 卖家。未成交，且没有成交快照 |
+| 纸质书 | POST | `/api/orders/{orderId}/book-disputes` | 已认证的买家或卖家。交接完成后 7 日内 |
+| 纸质书 | GET | `/api/orders/{orderId}/book-disputes` | 买家或卖家 |
+| 管理 | GET | `/api/admin/book-assessments?status=` | 管理员 |
+| 管理 | GET | `/api/admin/book-assessments/{id}` | 管理员。含瑕疵框和抽检说明 |
+| 管理 | POST | `/api/admin/book-assessments/{id}/inspect` | 管理员。`{ "note" }` 2–100 字 |
 | 聊天 | WS | `/ws/im` | 登录 |
 | 通知 | GET | `/api/notifications?unreadOnly=` | 登录 |
 | 通知 | POST | `/api/notifications/read` | 登录。`{ "ids": [] }` 或 `{ "all": true }` |
@@ -239,7 +250,7 @@ limits：`payTimeoutMinutes` 15，`priceMin` 1，`priceMax` 9999900，标题 2�
 
 楼栋：`id`、`name`、`areaId`、`areaName`、`type`、`meetupPoint`、`sort`。停用的不返回。「同区」比 `areaId`。分类：`id`、`name`、`icon`、`sort`。`icon` 对应小程序本地图片。初始分类：教材书籍、数码电子、宿舍电器、生活日用、运动户外、服饰鞋包、考研考证、其他。
 
-通知类型：`VERIFICATION_APPROVED`、`VERIFICATION_REJECTED`、`ORDER_CREATED`（卖家）、`ORDER_PAID`（卖家，表示已进入待面交）、`ORDER_CANCELLED`、`PAYMENT_MOCK_REFUNDED`、`ORDER_COMPLETED`、`DISPUTE_OPENED`、`DISPUTE_WITHDRAWN`、`DISPUTE_RESOLVED`、`CHAT_MESSAGE`、`REPORT_HANDLED`（只发给提交人）、`GOODS_REMOVED`。列表项含 `title`、`content`、`ref: { type: ORDER|GOODS|REPORT, id }`、`read`、`createdAt`。`CHAT_MESSAGE` 的 `ref` 是该订单，点进去打开这单的聊天。通知列表本身不能回复。
+通知类型：`VERIFICATION_APPROVED`、`VERIFICATION_REJECTED`、`ORDER_CREATED`（卖家）、`ORDER_PAID`（卖家，表示已进入待面交）、`ORDER_CANCELLED`、`PAYMENT_MOCK_REFUNDED`、`ORDER_COMPLETED`、`DISPUTE_OPENED`、`DISPUTE_WITHDRAWN`、`DISPUTE_RESOLVED`、`CHAT_MESSAGE`、`REPORT_HANDLED`（只发给提交人）、`GOODS_REMOVED`、`BOOK_CONDITION`（成色异议建议，买卖双方）。列表项含 `title`、`content`、`ref: { type: ORDER|GOODS|REPORT, id }`、`read`、`createdAt`。`CHAT_MESSAGE` 的 `ref` 是该订单，点进去打开这单的聊天。通知列表本身不能回复。
 
 `PAYMENT_MOCK_REFUNDED` 的 `content` 写明原因。迟到支付的原因固定为「取消或释放后的迟到支付」。
 
@@ -329,11 +340,11 @@ limits：`payTimeoutMinutes` 15，`priceMin` 1，`priceMax` 9999900，标题 2�
 | 管理员恢复 | `OFF_SHELF` |
 | 卖家删除 | `DELETED`。存在未结束订单时 409 `GOODS_NOT_EDITABLE` |
 
-列表项：`id`、`title`、`coverUrl`、`price`、`originalPrice`、`condition`、`status`、`category`、`meetupBuilding`、`seller`（含 `relation`）、`createdAt`。详情另有 `description`、`aliases`、`tradeNote`、`images[]`、`viewCount`、`seller.verified`、`viewer`（`isMine`、`canBuy`、`activeOrderId`）、`removedReason`（仅卖家）、`updatedAt`。
+列表项：`id`、`title`、`coverUrl`、`price`、`originalPrice`、`condition`、`bookGrade`、`gradeSource`、`status`、`category`、`meetupBuilding`、`seller`（含 `relation`）、`createdAt`。不是纸质书时 `bookGrade` 和 `gradeSource` 为 `null`。详情另有 `description`、`aliases`、`tradeNote`、`images[]`、`book`、`viewCount`、`seller.verified`、`viewer`（`isMine`、`canBuy`、`activeOrderId`）、`removedReason`（仅卖家）、`updatedAt`。纸质书的 `images[]` 多一个 `role`。`book` 见 §15；普通商品为 `null`。
 
 详情里的标题、描述、标价、图片都是卖家确认后的内容。响应里没有 `suggestedPrice`、没有模型草稿、没有 `canChat`。建议价只走 §12，页面和标价分开，并标明「仅供参考」。`activeOrderId` 仅当查看者是该商品未结束订单的买家时返回。
 
-列表参数：`keyword`（1–30）、`categoryId`、`condition`、`minPrice`、`maxPrice`、`meetupBuildingId`、`areaId`、`sort`。`keyword` 匹配标题、描述和卖家确认过的 `aliases`。卖家给「高等数学」确认了同义叫法「高数」时，搜「高数」要能命中。`sort` 只允许 `latest`（默认）、`price_asc`、`price_desc`、`nearby`。`nearby`：面交点与我的宿舍同楼优先，同区其次；没填宿舍则按 `latest`。非法 `sort`：400。
+列表参数：`keyword`（1–30）、`categoryId`、`condition`、`bookGrade`、`minPrice`、`maxPrice`、`meetupBuildingId`、`areaId`、`sort`。`keyword` 匹配标题、描述和卖家确认过的 `aliases`。卖家给「高等数学」确认了同义叫法「高数」时，搜「高数」要能命中。`bookGrade` 只能是 `A` 到 `E`，只筛纸质书。`sort` 只允许 `latest`（默认）、`price_asc`、`price_desc`、`nearby`。`nearby`：面交点与我的宿舍同楼优先，同区其次；没填宿舍则按 `latest`。非法 `sort`：400。
 
 发布和编辑的请求体：
 
@@ -589,7 +600,10 @@ Redis 键都加 `campus:`：`lock:goods:{id}` 5 秒；`idem:{userId}:{key}` 10 �
 | `REPORT_ALREADY_HANDLED` | 409 | 举报已处理 |
 | `FILE_TOO_LARGE` | 413 | 超过 5 MB |
 | `RATE_LIMITED` | 429 | 看 `Retry-After` |
-| `AI_DAILY_QUOTA` | 429 | 当日草稿或建议价已满 20 次 |
+| `AI_DAILY_QUOTA` | 429 | 当日草稿、建议价或纸质书成色评估已满 20 次 |
+| `BOOK_ASSESSMENT_PENDING` | 409 | 成色评估尚未完成，或需要补拍 |
+| `BOOK_ASSESSMENT_USED` | 409 | 这次评估已经用于发布 |
+| `BOOK_DISPUTE_WINDOW` | 409 | 已超过成交后 7 日 |
 | `LOGIN_LOCKED` | 429 | 学号密码或管理员登录失败次数过多 |
 | `INTERNAL_ERROR` | 500 | 服务器错误 |
 | `UPSTREAM_UNAVAILABLE` | 503 | 微信或模型上游不可用 |
@@ -604,6 +618,69 @@ Redis 键都加 `campus:`：`lock:goods:{id}` 5 秒；`idem:{userId}:{key}` 10 �
 
 未定：微信小程序的 AppID 何时写入服务器配置；管理端页面放在小程序里还是单独网页；学号是否收紧到本校号段；图片放磁盘还是对象存储。AppID 未就绪时，学号注册和学号密码登录可以先联调。`wx-login` 与 `wx-bind` 的换票要等 `wx.app-id`、`wx.app-secret` 写入 `application-local.yml`。本机仍可用 `dev-login`，它不进入验收。
 
+## 15. 纸质书成色
+
+只评估校园里的纸质书。普通商品仍用原来的 `NEW` 到 `POOR`，不走本节。书发布后分类固定为「教材书籍」。商品上的 `condition` 由书的档位映射，方便旧列表：`A→LIKE_NEW`，`B→GOOD`，`C→FAIR`，`D` 和 `E→POOR`。筛选书用 `bookGrade`，不要拿 `condition` 当成 A–E。
+
+档位：`A` 几乎全新；`B` 有折角或铅笔痕迹；`C` 有钢笔笔记；`D` 缺页或水渍；`E` 破损。同时有多种痕迹时取更差的一档。页面文案用「以下为卖家确认的成色」或「以下为卖家自报的成色」，不写平台保证成色。
+
+照片角色：`COVER` 封面、`SPINE` 书脊、`INNER` 内页、`COPYRIGHT` 版权页。封面、书脊、内页三张缺一不可。版权页不计入这三张。教材必须另传版权页和 ISBN；专业书、文学书、闲书不强制版权页。少于三张内容照片不能标 `A` 或 `B`。
+
+过暗或模糊的照片在识别前返回 400，字段 `photos`，不创建评估。弱光和发黄不承诺判准。
+
+**创建评估** `POST /api/books/assessments`。已认证。请求：
+
+```json
+{
+  "bookKind": "TEXTBOOK",
+  "title": "高等数学",
+  "photos": [
+    { "fileId": "f_cover", "role": "COVER" },
+    { "fileId": "f_spine", "role": "SPINE" },
+    { "fileId": "f_inner", "role": "INNER" },
+    { "fileId": "f_copy", "role": "COPYRIGHT" }
+  ]
+}
+```
+
+`bookKind`：`TEXTBOOK`、`PROFESSIONAL`、`LITERATURE`、`LEISURE`。`title` 可选，2–30 字。照片 3–4 张，用途 `GOODS`，角色和文件都不能重复。当日 20 次，成功和失败都计。
+
+服务端先收下，再识别。响应里的 `status` 以当时库里的值为准：`QUEUED`、`RUNNING`、`DONE`、`NEED_RETAKE`、`FAILED`。调用方用 `GET /api/books/assessments/{assessmentId}` 看结果，只能看自己的。
+
+`DONE` 且把握够：`grade` 为 A–E，`confidence` 为 0–100，`lowConfidence` 为 false。`defects[]` 每项是 `fileId`、`type`、`x`、`y`、`width`、`height`。坐标是这张照片上的千分比，0–1000，原点在左上角。`type`：`FOLDED_CORNER`、`STAIN`、`NOTE`、`MISSING_PAGE`、`WATER`、`DAMAGE`。没有框时 `defects` 为 `[]`。模型给的档位若高于瑕疵允许的档位，服务端改到更差的一档，`gradeCapped` 为 true，`capReason` 说明原因。
+
+把握不够（置信度低于 55）、模型没有返回可用结果：`status` 仍是 `DONE`，`grade` 为 null，`lowConfidence` 为 true，`hint` 要求补拍或自己选。这种结果不能被写成模型确认的高等级。
+
+只拍到空白页，或画面里没有书：`NEED_RETAKE`，不给档位，不自动下架。`FAILED` 表示这次识别失败，可以再提交一次。
+
+`modelVersion` 是这次使用的模型名；模型不可用时为 `none`。`disclaimer` 固定为「识别结果供卖家确认，不代表平台保证成色」。
+
+**参考区间** `POST /api/books/price-range`。登录即可。请求 `{ "title", "grade" }`。同名、同档、在售或已售的纸质书不少于 3 本时，`priceFloor` 和 `priceCeiling` 取这些标价的最小和最大；否则按档位给固定区间（单位分）：A 1500–3000，B 800–2000，C 400–1200，D 200–800，E 100–400。响应还有 `sampleCount` 和 `disclaimer`「仅供参考，不改标价」。不写商品，也不进订单。
+
+**发布** `POST /api/books/goods`。已认证，且未被禁止再发布。评估必须是本人的，`status=DONE`。`NEED_RETAKE`、`QUEUED`、`RUNNING`、`FAILED` 返回 409 `BOOK_ASSESSMENT_PENDING`。一次评估只能发布一次，再次发布 409 `BOOK_ASSESSMENT_USED`。
+
+请求：`assessmentId`、`title`（2–30）、`description`（1–500）、`bookKind`（须与评估一致）、`edition`（可选，最多 40）、`isbn`（教材必填，10 或 13 位，可带连字符）、`grade`（A–E）、`price`、`originalPrice`（可选）、`meetupBuildingId`、`aliases`、`tradeNote`。照片用评估里的那一组，请求里不要再传 `imageFileIds`。标价只采用这里的 `price`。
+
+卖家选择的档位和评估档位一致，且这次不是低置信：`gradeSource=MODEL_CONFIRMED`。否则 `gradeSource=SELLER_REPORTED`，包括低置信时自己选的档位，以及和模型不一致的档位。
+
+成功响应是商品详情。`book` 含 `bookKind`、`edition`、`isbn`、`grade`、`gradeSource`、`disclaimer`、`assessmentId`、`defects`、`defectNote`。有瑕疵框时 `defectNote` 为 null。没有框且是模型确认时，`defectNote` 为「未检出瑕疵」；卖家自报时为「卖家自报」。
+
+纸质书不能用 `PUT /api/goods/{id}` 改文案或照片，返回 409。重新上架时封面、书脊、内页不齐，教材还缺版权页，返回 400，不能上架。
+
+**删除未成交图片** `DELETE /api/books/goods/{goodsId}/images/{fileId}`。卖家。仅在售或已下架，且这本书还没有成交快照。至少留一张。删掉必需角度后，在售改为已下架。已有成交快照的文件不能删。
+
+**成交快照** 双方确认交接、订单变为 `COMPLETED` 时冻结。内容是当时的档位、来源、书类、版本、ISBN、仍挂在商品上的照片和评估瑕疵框。卖家之后不能改这份快照。订单详情增加 `bookSnapshot`；不是纸质书时为 null。自成交日起保留，不随商品改写删除。
+
+**成色异议** `POST /api/orders/{orderId}/book-disputes`。已认证的买家或卖家。订单必须已是 `COMPLETED`，且在 `completedAt` 之后的 7 日内。这 7 日不是无理由退货。一单只能提一次。请求 `{ "description", "evidenceFileIds" }`。说明 2–300 字。补充照片 0–6 张，用途 `EVIDENCE`，可不传。
+
+没有补充照片，或对照失败：`suggestion=INSUFFICIENT`。有照片时给出 `MATCH`、`MISMATCH` 或 `INSUFFICIENT`，并带 10–80 字的 `basis`。响应同时带出 `snapshot`。`disclaimer` 为「这是对照建议，不是平台终裁，也不改价、不退款」。不改订单状态，不改标价，不产生退款。当场还没确认交接时发现不符，仍走原来的面交流程，不进这 7 日。
+
+`GET /api/orders/{orderId}/book-disputes` 读取这一条。订单详情里的 `bookDispute` 与之相同，没有时为 null。双方收到通知 `BOOK_CONDITION`。
+
+**抽检** 管理员看 `GET /api/admin/book-assessments`。评估还在排队或识别中时，`POST .../inspect` 返回 409。抽检只记录管理员、时间和说明，不改档位，也不代替成色异议做终裁。明显造假仍用原来的 `POST /api/admin/goods/{goodsId}/remove` 下架。
+
+已定、文档里原先开放的四点，本节按这个口径实现：多种痕迹取更差的一档；版权页不计入三张内容照片，专业书不强制版权页；7 日从双方确认交接完成起算；建议由系统对照快照立刻给出，48 小时是上限，不是先等满 48 小时。
+
 ## 变更记录
 
 | 版本 | 日期 | 说明 |
@@ -616,3 +693,4 @@ Redis 键都加 `campus:`：`lock:goods:{id}` 5 秒；`idem:{userId}:{key}` 10 �
 | v1.6 | 2026-11-04 | 按说明书 V1.6 改约定：微信登录与五项认证材料；商品补待面交/申诉中；支付改为待支付/已支付/已取消/模拟退回；聊天改到订单上并按阶段开关；申诉四种类型和三种结案；举报只处理商品且不取消订单；建议价失败返回「暂无建议价」，草稿和建议每日各 20 次。撤下收藏、浏览记录、评价、议价话术、按商品聊天、面交结构化字段、封号和模拟发票。线上进程尚未按本版修改 |
 | v1.6.1 | 2026-11-04 | 保留学号邮箱注册和学号密码登录，并增加微信登录与登录后绑定。学号注册的账号在注册时占用学号；仅微信建立的账号在校园认证时写入学号。两种方式绑定后进入同一个用户 |
 | v1.6.2 | 2026-11-16 | 建议价成功响应增加 `reason`。服务端把商品文案和图片送给模型，要求结合可见信息说明为什么是这个价；仍不做议价话术 |
+| v1.7 | 2026-12-07 | 增加纸质书成色评估：拍摄角色、过暗过糊拦截、A–E 与瑕疵框、卖家确认后发布、参考价区间、交接快照、七日成色异议和抽检。不改普通商品成色，不改价，不做平台终裁 |

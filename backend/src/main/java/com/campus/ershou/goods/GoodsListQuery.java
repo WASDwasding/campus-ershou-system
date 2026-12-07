@@ -5,6 +5,7 @@ public class GoodsListQuery {
     private String keyword;
     private Long categoryId;
     private String condition;
+    private String bookGrade;
     private Integer minPrice;
     private Integer maxPrice;
     private Long meetupBuildingId;
@@ -37,6 +38,14 @@ public class GoodsListQuery {
 
     public void setCondition(String condition) {
         this.condition = condition;
+    }
+
+    public String getBookGrade() {
+        return bookGrade;
+    }
+
+    public void setBookGrade(String bookGrade) {
+        this.bookGrade = bookGrade;
     }
 
     public Integer getMinPrice() {
