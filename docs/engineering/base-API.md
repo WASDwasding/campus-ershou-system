@@ -1,6 +1,6 @@
 # 校园二手交易平台 · Base API
 
-v1.8（2026-12-07）。交易、支付、聊天、申诉和原有 AI 仍按 v1.6.2。纸质书成色评估见 §15。线上地址和库名不变。
+v1.9（2026-12-07）。交易、支付、聊天、申诉和原有 AI 仍按 v1.6.2。纸质书成色评估见 §15。线上地址和库名不变。
 
 线上 `https://simpleyi.site` 仍是改正前的进程，已部署行为见 [STATUE.md](./STATUE.md)。本文是下一版约定。改代码前以本文为准；与本文冲突的旧字段、旧状态机和旧路径停止使用。
 
@@ -248,7 +248,7 @@ QQ：   (?:qq|扣扣|企鹅)[\s:：]*[1-9]\d{4,10}
 
 limits：`payTimeoutMinutes` 15，`priceMin` 1，`priceMax` 9999900，标题 2–30，描述 1–500，同义叫法每条 1–20、最多 5 条，交易说明 100，商品图 1–9 张、单张 5242880 字节，昵称 16，简介 60，消息 1–500，申诉说明 10–500、证据最多 3 张，举报说明 1–300、证据最多 3 张，姓名 1–20，学院 1–30，`aiDailyDraft` 20，`aiDailyQuote` 20，`aiTimeoutSeconds` 10。
 
-楼栋：`id`、`name`、`areaId`、`areaName`、`type`、`meetupPoint`、`sort`。停用的不返回。「同区」比 `areaId`。分类：`id`、`name`、`icon`、`sort`、`book`。`icon` 对应小程序本地图片。`icon=books` 时 `book` 为 true，这是「教材书籍」。发布表单不提供 `book=true` 的分类；列表筛选仍返回它，用来找已经发布的书。初始分类：教材书籍、数码电子、宿舍电器、生活日用、运动户外、服饰鞋包、考研考证、其他。
+楼栋：`id`、`name`、`areaId`、`areaName`、`type`、`meetupPoint`、`sort`。停用的不返回。「同区」比 `areaId`。分类：`id`、`name`、`icon`、`sort`、`book`。`icon` 对应小程序本地图片。`icon=books` 时 `book` 为 true，这是「教材书籍」。发布页和列表筛选都返回它。新发布选中这个分类后，改为走 §15，不能调用 `POST /api/goods`。初始分类：教材书籍、数码电子、宿舍电器、生活日用、运动户外、服饰鞋包、考研考证、其他。
 
 通知类型：`VERIFICATION_APPROVED`、`VERIFICATION_REJECTED`、`ORDER_CREATED`（卖家）、`ORDER_PAID`（卖家，表示已进入待面交）、`ORDER_CANCELLED`、`PAYMENT_MOCK_REFUNDED`、`ORDER_COMPLETED`、`DISPUTE_OPENED`、`DISPUTE_WITHDRAWN`、`DISPUTE_RESOLVED`、`CHAT_MESSAGE`、`REPORT_HANDLED`（只发给提交人）、`GOODS_REMOVED`、`BOOK_CONDITION`（成色异议建议，买卖双方）。列表项含 `title`、`content`、`ref: { type: ORDER|GOODS|REPORT, id }`、`read`、`createdAt`。`CHAT_MESSAGE` 的 `ref` 是该订单，点进去打开这单的聊天。通知列表本身不能回复。
 
@@ -622,7 +622,7 @@ Redis 键都加 `campus:`：`lock:goods:{id}` 5 秒；`idem:{userId}:{key}` 10 �
 
 ## 15. 纸质书成色
 
-只评估「教材书籍」里的实体书。其它分类仍只用 §12 的「看建议价」，成色用 `NEW` 到 `POOR`。已经按本节发布的书，详情在建议价之外另有 `book`：档位、来源、瑕疵和说明。没有成色记录的旧商品即使分类是「教材书籍」，`book` 仍为 null，页面只保留建议价。
+只评估「教材书籍」里的实体书。其它分类仍只用 §12 的「看建议价」，成色用 `NEW` 到 `POOR`。发布页选出「教材书籍」后，按本节拍摄封面、书脊、内页，教材另加版权页和 ISBN，先创建评估，卖家确认档位后再发布。已经按本节发布的书，详情在建议价之外另有 `book`：档位、来源、瑕疵和说明。没有成色记录的旧商品即使分类是「教材书籍」，`book` 仍为 null，页面只保留建议价。
 
 新的纸质书只能从本节发布，分类由服务端写成「教材书籍」。`POST /api/goods` 不能新建这个分类的商品，也不能把其它分类改成它。商品上的 `condition` 由书的档位映射，方便旧列表：`A→LIKE_NEW`，`B→GOOD`，`C→FAIR`，`D` 和 `E→POOR`。筛选书用 `bookGrade`，不要拿 `condition` 当成 A–E。
 
@@ -699,3 +699,4 @@ Redis 键都加 `campus:`：`lock:goods:{id}` 5 秒；`idem:{userId}:{key}` 10 �
 | v1.6.2 | 2026-11-16 | 建议价成功响应增加 `reason`。服务端把商品文案和图片送给模型，要求结合可见信息说明为什么是这个价；仍不做议价话术 |
 | v1.7 | 2026-12-07 | 增加纸质书成色评估：拍摄角色、过暗过糊拦截、A–E 与瑕疵框、卖家确认后发布、参考价区间、交接快照、七日成色异议和抽检。不改普通商品成色，不改价，不做平台终裁 |
 | v1.8 | 2026-12-07 | 「教材书籍」只能走成色评估后发布。普通发布不再接收这个分类。建议价仍对所有可见商品开放，纸质书的档位和瑕疵是额外信息 |
+| v1.9 | 2026-12-07 | 发布页展示「教材书籍」。选中后进入成色评估，不再从发布表单里藏掉这个分类 |
