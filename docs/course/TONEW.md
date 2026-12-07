@@ -1,8 +1,8 @@
 # 新手上手教程
 
 > 第一次用 git 或 GitHub 的同学，从这里开始，按顺序做完即可。
-> 已经熟悉 git 的同学直接看 [README 的协作规范](../README.md#协作规范) 就行。
-> clone 之后怎么启动，看 [SETUP.md](./SETUP.md)。
+> 已经熟悉 git 的同学直接看 [README 的协作规范](../../README.md#协作规范) 就行。
+> clone 之后怎么启动，看 [SETUP.md](../engineering/SETUP.md)。
 >
 > 实在看不明白，也可以把这份文档丢给 AI agent 让它看着办。
 
@@ -162,7 +162,7 @@ git pull          # 把队友的最新改动下载下来
 git switch -c feat/goods-publish
 ```
 
-`-c` 是 create 的意思。分支名格式为 `类型/简短描述`，见 [README 的分支命名规范](../README.md#分支命名)。
+`-c` 是 create 的意思。分支名格式为 `类型/简短描述`，见 [README 的分支命名规范](../../README.md#分支命名)。
 
 一个分支只做一件事。要做两个不相关的功能，就开两个分支。
 
@@ -191,7 +191,7 @@ git commit -m "feat(goods): 支持发布二手商品并上传图片"    # 打包
 git add src/main/java/com/xxx/GoodsController.java src/main/java/com/xxx/GoodsService.java
 ```
 
-提交信息怎么写见 [README 的提交信息规范](../README.md#提交信息)。一个功能可以分多次 commit，比如先提交后端接口，再提交前端页面——小步提交比憋一个巨大的 commit 好得多，出问题容易定位。
+提交信息怎么写见 [README 的提交信息规范](../../README.md#提交信息)。一个功能可以分多次 commit，比如先提交后端接口，再提交前端页面——小步提交比憋一个巨大的 commit 好得多，出问题容易定位。
 
 ### 4.5 推送到 GitHub
 
