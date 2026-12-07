@@ -7,7 +7,20 @@ const MAX_IMAGES = 9
 const MAX_FILE_SIZE = 5242880
 
 function emptyForm() {
-  return { title: '', description: '', priceYuan: '', originalYuan: '', tradeNote: '', aliasesText: '', prompt: '' }
+  return { title: '', description: '', priceYuan: '', originalYuan: '', tradeNote: '', aliasesText: '', prompt: '', isbn: '', edition: '' }
+}
+
+function emptySlots() {
+  return [
+    { role: 'COVER', label: '封面' },
+    { role: 'SPINE', label: '书脊' },
+    { role: 'INNER', label: '内页' },
+    { role: 'COPYRIGHT', label: '版权页' }
+  ].map((item) => Object.assign({ fileId: '', url: '' }, item))
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 Page({
@@ -25,7 +38,19 @@ Page({
     meetups: [],
     meetupNames: [],
     meetupIndex: 0,
-    form: emptyForm()
+    form: emptyForm(),
+    bookFlow: false,
+    textbook: true,
+    bookKinds: [],
+    bookKindNames: [],
+    bookKindIndex: 0,
+    bookGrades: [],
+    bookGradeNames: [],
+    bookGradeIndex: -1,
+    bookSlots: emptySlots(),
+    assessmentId: '',
+    assessmentStatus: '',
+    assessmentHint: ''
   },
   onLoad() {},
   onHide() {
@@ -57,17 +82,32 @@ Page({
   prepare() {
     Promise.all([api.ensureMeta(), api.categories(), api.buildings({ meetupOnly: true })])
       .then(([meta, cats, buildings]) => {
-        const all = Array.isArray(cats) ? cats : (cats && cats.list) || []
-        const categories = this.editId ? all : all.filter((c) => !c.book)
+        const categories = Array.isArray(cats) ? cats : (cats && cats.list) || []
         const meetups = Array.isArray(buildings) ? buildings : (buildings && buildings.list) || []
         const conditions = (meta.enums && meta.enums.goodsCondition) || []
+        const bookKinds = (meta.enums && meta.enums.bookKind) || []
+        const bookGrades = (meta.enums && meta.enums.bookGrade) || []
+        let catIndex = this.data.catIndex
+        if (!this.editId && !this._catChosen) {
+          const ordinary = categories.findIndex((c) => !c.book)
+          catIndex = ordinary >= 0 ? ordinary : 0
+        }
+        const category = categories[catIndex]
         this.setData({
           categories,
           categoryNames: categories.map((c) => c.name),
+          catIndex,
           meetups,
           meetupNames: meetups.map((b) => b.name),
           conditions,
-          conditionNames: conditions.map((c) => c.label)
+          conditionNames: conditions.map((c) => c.label),
+          bookKinds,
+          bookKindNames: bookKinds.map((c) => c.label),
+          bookGrades,
+          bookGradeNames: bookGrades.map((c) => c.label),
+          bookFlow: !this.editId && !!(category && category.book),
+          textbook: !(bookKinds[this.data.bookKindIndex] && bookKinds[this.data.bookKindIndex].value !== 'TEXTBOOK'),
+          bookSlots: this.data.bookSlots.length ? this.data.bookSlots : emptySlots()
         })
         if (this.editId) this.fill(this.editId)
       })
@@ -97,15 +137,44 @@ Page({
           originalYuan: g.originalPrice ? fenToYuan(g.originalPrice) : '',
           tradeNote: g.tradeNote || '',
           aliasesText: Array.isArray(g.aliases) ? g.aliases.join('，') : '',
-          prompt: ''
+          prompt: '',
+          isbn: '',
+          edition: ''
         }
       })
+      this.legacyBook = !!(g.category && g.category.book)
     }).catch(showError)
+  },
+  syncTextbook(index) {
+    const kind = this.data.bookKinds[index]
+    this.setData({ textbook: !kind || kind.value === 'TEXTBOOK', bookKindIndex: index })
+  },
+  onCat(e) {
+    const catIndex = Number(e.detail.value)
+    const category = this.data.categories[catIndex]
+    if (this.editId && category && category.book && !this.legacyBook) {
+      wx.showToast({ title: '不能改成教材书籍，请新发布', icon: 'none' })
+      return
+    }
+    this._catChosen = true
+    const bookFlow = !this.editId && !!(category && category.book)
+    this.setData({ catIndex, bookFlow })
+    if (!bookFlow) this.clearAssessment()
+  },
+  onBookKind(e) {
+    this.syncTextbook(Number(e.detail.value))
+    this.clearAssessment()
+  },
+  onBookGrade(e) {
+    this.setData({ bookGradeIndex: Number(e.detail.value) })
+  },
+  clearAssessment() {
+    this._photoKey = ''
+    this.setData({ assessmentId: '', assessmentStatus: '', assessmentHint: '', bookGradeIndex: -1 })
   },
   setF(e) {
     this.setData({ ['form.' + e.currentTarget.dataset.k]: e.detail.value })
   },
-  onCat(e) { this.setData({ catIndex: Number(e.detail.value) }) },
   onCond(e) { this.setData({ condIndex: Number(e.detail.value) }) },
   onMeetup(e) { this.setData({ meetupIndex: Number(e.detail.value) }) },
   goVerify() { wx.navigateTo({ url: '/pages/verify/verify' }) },
@@ -150,6 +219,49 @@ Page({
         wx.hideLoading()
         showError(err)
       })
+  },
+  chooseSlot(e) {
+    if (this._uploading) return
+    const role = e.currentTarget.dataset.role
+    this._picking = true
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sizeType: ['compressed'],
+      success: (res) => {
+        const file = (res.tempFiles || [])[0]
+        if (!file) return
+        if (file.size > MAX_FILE_SIZE) {
+          wx.showToast({ title: '图片超过 5MB', icon: 'none' })
+          return
+        }
+        this._uploading = true
+        wx.showLoading({ title: '上传中', mask: true })
+        api.upload(file.tempFilePath, 'GOODS').then((data) => {
+          const bookSlots = this.data.bookSlots.map((slot) => {
+            if (slot.role !== role) return slot
+            return Object.assign({}, slot, { fileId: data.fileId, url: data.url || file.tempFilePath })
+          })
+          this.setData({ bookSlots })
+          this.clearAssessment()
+        }).catch(showError).finally(() => {
+          wx.hideLoading()
+          this._uploading = false
+        })
+      },
+      complete: () => {
+        this._picking = false
+      }
+    })
+  },
+  clearSlot(e) {
+    const role = e.currentTarget.dataset.role
+    const bookSlots = this.data.bookSlots.map((slot) => {
+      if (slot.role !== role) return slot
+      return Object.assign({}, slot, { fileId: '', url: '' })
+    })
+    this.setData({ bookSlots })
+    this.clearAssessment()
   },
   choose() {
     if (this._uploading) return
@@ -204,6 +316,10 @@ Page({
     this.setData({ images })
   },
   submit() {
+    if (this.data.bookFlow) {
+      this.submitBook()
+      return
+    }
     const form = this.data.form
     const title = (form.title || '').trim()
     const description = (form.description || '').trim()
@@ -261,5 +377,161 @@ Page({
         }, 400)
       })
       .catch(showError)
+  },
+  submitBook() {
+    if (this._submitting) return
+    const fields = this.bookFields()
+    if (!fields) return
+    const missing = this.data.bookSlots.find((slot) => {
+      if (slot.role === 'COPYRIGHT' && !this.data.textbook) return false
+      return !slot.fileId
+    })
+    if (missing) {
+      const name = missing.role === 'COPYRIGHT' ? '版权页' : missing.label
+      wx.showToast({ title: '请上传' + name, icon: 'none' })
+      return
+    }
+    if (this.data.textbook && !/^\d{10}$|^\d{13}$/.test(fields.isbn.replace(/[-\s]/g, ''))) {
+      wx.showToast({ title: '教材 ISBN 为 10 或 13 位数字', icon: 'none' })
+      return
+    }
+    const key = this.photoKey(fields.bookKind)
+    if (this.data.assessmentId && this.data.assessmentStatus === 'DONE' && this._photoKey === key) {
+      this.publishAssessed(fields)
+      return
+    }
+    this._submitting = true
+    wx.showLoading({ title: '正在评估成色', mask: true })
+    const photos = this.data.bookSlots.filter((slot) => slot.fileId).map((slot) => ({ fileId: slot.fileId, role: slot.role }))
+    api.createBookAssessment({ bookKind: fields.bookKind, title: fields.title, photos }).then((created) => {
+      return this.pollAssessment(created.assessmentId)
+    }).then((row) => {
+      wx.hideLoading()
+      this._submitting = false
+      if (!row || row.status === 'QUEUED' || row.status === 'RUNNING') {
+        this.setData({ assessmentHint: '评估还在进行，请稍后再试' })
+        return
+      }
+      if (row.status !== 'DONE') {
+        this._photoKey = ''
+        this.setData({
+          assessmentId: '',
+          assessmentStatus: row.status || '',
+          assessmentHint: row.hint || (row.status === 'NEED_RETAKE' ? '请按提示重拍' : '识别失败，请再试一次'),
+          bookGradeIndex: -1
+        })
+        return
+      }
+      const gradeIndex = this.data.bookGrades.findIndex((item) => item.value === row.grade)
+      this._photoKey = key
+      this.setData({
+        assessmentId: row.assessmentId,
+        assessmentStatus: 'DONE',
+        assessmentHint: row.hint || row.capReason || row.disclaimer || '请确认成色后再发布',
+        bookGradeIndex: gradeIndex
+      })
+      if (gradeIndex < 0) wx.showToast({ title: '请自己选择成色后再发布', icon: 'none' })
+      else wx.showToast({ title: '请确认成色后发布', icon: 'none' })
+    }).catch((err) => {
+      wx.hideLoading()
+      this._submitting = false
+      showError(err)
+    })
+  },
+  publishAssessed(fields) {
+    const grade = this.data.bookGrades[this.data.bookGradeIndex]
+    if (!grade) {
+      wx.showToast({ title: '请选择成色', icon: 'none' })
+      return
+    }
+    this._submitting = true
+    wx.showLoading({ title: '发布中', mask: true })
+    api.publishBook({
+      assessmentId: this.data.assessmentId,
+      title: fields.title,
+      description: fields.description,
+      bookKind: fields.bookKind,
+      edition: fields.edition || null,
+      isbn: fields.isbn || null,
+      grade: grade.value,
+      price: fields.price,
+      originalPrice: fields.originalPrice,
+      meetupBuildingId: fields.meetup.id,
+      aliases: fields.aliasParts,
+      tradeNote: fields.tradeNote || null
+    }).then((g) => {
+      wx.hideLoading()
+      this._submitting = false
+      wx.showToast({ title: '已发布', icon: 'success' })
+      setTimeout(() => {
+        wx.navigateTo({ url: '/pages/detail/detail?id=' + g.id })
+        this.clearAssessment()
+        this._catChosen = false
+        this.setData({ bookSlots: emptySlots(), form: emptyForm(), bookGradeIndex: -1 })
+      }, 400)
+    }).catch((err) => {
+      wx.hideLoading()
+      this._submitting = false
+      showError(err)
+    })
+  },
+  pollAssessment(id, left) {
+    const remain = left == null ? 20 : left
+    return api.bookAssessment(id).then((row) => {
+      if (!row || (row.status !== 'QUEUED' && row.status !== 'RUNNING') || remain <= 0) return row
+      return sleep(1000).then(() => this.pollAssessment(id, remain - 1))
+    })
+  },
+  photoKey(bookKind) {
+    return bookKind + '|' + this.data.bookSlots.map((slot) => slot.role + ':' + slot.fileId).join(',')
+  },
+  bookFields() {
+    const form = this.data.form
+    const title = (form.title || '').trim()
+    const description = (form.description || '').trim()
+    const tradeNote = (form.tradeNote || '').trim()
+    const edition = (form.edition || '').trim()
+    const isbn = (form.isbn || '').trim()
+    if (chars(title) < 2 || chars(title) > 30) {
+      wx.showToast({ title: '标题 2–30 字', icon: 'none' })
+      return null
+    }
+    if (chars(description) < 1 || chars(description) > 500) {
+      wx.showToast({ title: '描述 1–500 字', icon: 'none' })
+      return null
+    }
+    if (chars(tradeNote) > 100 || chars(edition) > 40) {
+      wx.showToast({ title: '版本 40 字内，交易说明 100 字内', icon: 'none' })
+      return null
+    }
+    const aliasParts = (form.aliasesText || '').split(/[,，、\n]/).map((s) => s.trim()).filter(Boolean)
+    if (aliasParts.length > 5 || aliasParts.some((part) => chars(part) > 20 || hasContact(part))) {
+      wx.showToast({ title: '同义叫法最多 5 条，每条 1–20 字', icon: 'none' })
+      return null
+    }
+    if (hasContact(title + description + tradeNote + edition + isbn)) {
+      wx.showToast({ title: '不能填写联系方式', icon: 'none' })
+      return null
+    }
+    const price = yuanToFen(form.priceYuan)
+    if (price == null || price < 1 || price > 9999900) {
+      wx.showToast({ title: '标价需在 0.01–99999 元', icon: 'none' })
+      return null
+    }
+    let originalPrice = null
+    if ((form.originalYuan || '').trim()) {
+      originalPrice = yuanToFen(form.originalYuan)
+      if (originalPrice == null || originalPrice < 1) {
+        wx.showToast({ title: '原价格式不对', icon: 'none' })
+        return null
+      }
+    }
+    const kind = this.data.bookKinds[this.data.bookKindIndex]
+    const meetup = this.data.meetups[this.data.meetupIndex]
+    if (!kind || !meetup) {
+      wx.showToast({ title: '请选择书类和面交点', icon: 'none' })
+      return null
+    }
+    return { title, description, tradeNote, edition, isbn, aliasParts, price, originalPrice, bookKind: kind.value, meetup }
   }
 })

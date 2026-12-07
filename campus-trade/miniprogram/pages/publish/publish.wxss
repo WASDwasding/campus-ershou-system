@@ -18,6 +18,18 @@
   margin-top: 20rpx;
 }
 
+.slot {
+  width: 164rpx;
+}
+
+.slot-name {
+  display: block;
+  margin-top: 8rpx;
+  text-align: center;
+  font-size: 22rpx;
+  line-height: 1.4;
+}
+
 .ph {
   width: 164rpx;
   height: 164rpx;

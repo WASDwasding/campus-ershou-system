@@ -182,6 +182,15 @@ const api = {
   goodsDraft(body) {
     return raw({ url: '/api/ai/goods-draft', method: 'POST', data: body })
   },
+  createBookAssessment(body) {
+    return raw({ url: '/api/books/assessments', method: 'POST', data: body })
+  },
+  bookAssessment(id) {
+    return raw({ url: '/api/books/assessments/' + id })
+  },
+  publishBook(body) {
+    return raw({ url: '/api/books/goods', method: 'POST', data: body })
+  },
   quote(goodsId) {
     return raw({ url: '/api/ai/quotes', method: 'POST', data: { goodsId: Number(goodsId) } })
   },
