@@ -1,7 +1,7 @@
 const api = require('../../utils/api')
 const course = require('../../utils/course')
 const { showError, isBusinessError } = require('../../utils/request')
-const { fenToYuan, labelOf, formatTime, chars, hasContact, clientId } = require('../../utils/format')
+const { fenToYuan, labelOf, formatTime, chars, hasContact, clientId, presentSnapshot } = require('../../utils/format')
 
 function canMap(actions) {
   const can = {}
@@ -9,6 +9,22 @@ function canMap(actions) {
     can[name] = true
   })
   return can
+}
+
+function withinBookWindow(iso) {
+  const start = Date.parse(iso)
+  if (!isFinite(start)) return false
+  return Date.now() <= start + 7 * 24 * 60 * 60 * 1000
+}
+
+function presentBookDispute(row) {
+  if (!row) return null
+  return {
+    suggestionLabel: row.suggestionLabel || labelOf('bookSuggestion', row.suggestion),
+    basis: row.basis || '',
+    description: row.description || '',
+    disclaimer: row.disclaimer || '这是对照建议，不是平台终裁，也不改价、不退款'
+  }
 }
 
 function orderStatusClass(status) {
@@ -43,6 +59,10 @@ Page({
       const handover = o.handover || {}
       const dispute = o.dispute || {}
       const goods = o.goods || {}
+      const book = presentSnapshot(o.bookSnapshot)
+      const bookDispute = presentBookDispute(o.bookDispute)
+      const canBookDispute = o.status === 'COMPLETED' && !!book && !bookDispute && withinBookWindow(o.completedAt)
+      const bookWindowClosed = o.status === 'COMPLETED' && !!book && !bookDispute && !!o.completedAt && !canBookDispute
       let handoverText = ''
       if (handover.buyerConfirmed && handover.sellerConfirmed) handoverText = '双方都已确认面交'
       else if (handover.buyerConfirmed || handover.sellerConfirmed) handoverText = '已有一方确认，等待对方确认'
@@ -61,7 +81,11 @@ Page({
           paymentLabel: payment.status ? labelOf('paymentStatus', payment.status) : '',
           paymentReason: payment.reason || '',
           handoverText,
-          disputeText: dispute.remark || dispute.description || ''
+          disputeText: dispute.remark || dispute.description || '',
+          book,
+          bookDispute,
+          canBookDispute,
+          bookWindowClosed
         },
         can: canMap(o.allowedActions)
       })
@@ -196,5 +220,59 @@ Page({
   },
   withdraw() {
     api.withdrawDispute(this.id).then(() => this.load()).catch(showError)
+  },
+  previewBook(e) {
+    const photos = (this.data.order.book && this.data.order.book.photos) || []
+    const urls = photos.map((item) => item.url).filter(Boolean)
+    const current = e.currentTarget.dataset.src
+    if (!current || !urls.length) return
+    wx.previewImage({ current, urls })
+  },
+  openBookDispute() {
+    if (!this.data.order.canBookDispute) return
+    wx.showModal({
+      title: '成色说明（2–300 字）',
+      editable: true,
+      placeholderText: '对照成交时的成色说明哪里不符，不要填写联系方式',
+      success: (m) => {
+        if (!m.confirm) return
+        const description = (m.content || '').trim()
+        if (chars(description) < 2 || chars(description) > 300) {
+          wx.showToast({ title: '说明 2–300 字', icon: 'none' })
+          return
+        }
+        if (hasContact(description)) {
+          wx.showToast({ title: '说明不能含联系方式', icon: 'none' })
+          return
+        }
+        const submit = (ids) => {
+          wx.showLoading({ title: '对照中', mask: true })
+          api.createBookDispute(this.id, {
+            description,
+            evidenceFileIds: (ids || []).slice(0, 6)
+          }).then(() => {
+            wx.hideLoading()
+            wx.showToast({ title: '已记录', icon: 'success' })
+            this.load()
+          }).catch((err) => {
+            wx.hideLoading()
+            showError(err)
+          })
+        }
+        wx.showModal({
+          title: '补充照片',
+          content: '可以上传 0–6 张，每张不超过 20MB。没有照片时，建议会是证据不足。这不是退货，也不改价。',
+          confirmText: '选择图片',
+          cancelText: '直接提交',
+          success: (ask) => {
+            if (!ask.confirm) {
+              submit([])
+              return
+            }
+            api.pickFiles('EVIDENCE', 6).then(submit).catch(showError)
+          }
+        })
+      }
+    })
   }
 })

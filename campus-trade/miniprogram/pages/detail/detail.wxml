@@ -50,6 +50,18 @@
       <view class="hint extra-line" wx:if="{{item.book.isbn}}">ISBN {{item.book.isbn}}</view>
     </view>
 
+    <view class="card block" wx:if="{{canManagePhotos}}">
+      <view class="section-title">照片</view>
+      <view class="hint">在售或已下架、且还没有成交快照时，可以删掉某一张。至少留一张。删掉封面、书脊、内页，或教材的版权页后，在售会改为已下架。</view>
+      <view class="manage-photos">
+        <view class="manage-slot" wx:for="{{item.photos}}" wx:key="fileId">
+          <image class="manage-img" src="{{item.thumbUrl || item.url}}" mode="aspectFill" data-src="{{item.url}}" bindtap="preview" />
+          <text class="hint manage-role">{{item.roleLabel || '照片'}}</text>
+          <view class="manage-del" catchtap="delPhoto" data-id="{{item.fileId}}" data-role="{{item.role}}">删除</view>
+        </view>
+      </view>
+    </view>
+
     <view class="card block" wx:if="{{courseMode !== 'course2'}}">
       <view class="section-title">建议价</view>
       <view class="btn btn-ai quote-btn" hover-class="btn-ai-press" bindtap="loadQuote">

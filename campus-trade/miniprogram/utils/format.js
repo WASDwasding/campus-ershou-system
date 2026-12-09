@@ -77,6 +77,8 @@ function presentGoods(g) {
   const images = (g.images || []).map(imageUrl).filter(Boolean)
   const imageThumbs = (g.images || []).map(thumbUrl).filter(Boolean)
   const cover = g.coverUrl || imageThumbs[0] || images[0] || ''
+  const grade = bookGradeValue(g)
+  const source = bookSourceValue(g)
   return Object.assign({}, g, {
     coverUrl: cover,
     coverThumbUrl: thumbFrom(cover),
@@ -93,10 +95,47 @@ function presentGoods(g) {
     categoryName: (g.category && g.category.name) || '',
     aliasText: Array.isArray(g.aliases) ? g.aliases.filter(Boolean).join('、') : '',
     bookKindLabel: g.book && g.book.bookKind ? labelOf('bookKind', g.book.bookKind) : '',
-    bookGradeLabel: g.book && g.book.grade ? labelOf('bookGrade', g.book.grade) : '',
-    bookSourceLabel: g.book && g.book.gradeSource ? labelOf('bookGradeSource', g.book.gradeSource) : '',
-    bookDefectText: bookDefectText(g.book)
+    bookGrade: grade,
+    bookGradeLabel: grade ? labelOf('bookGrade', grade) : '',
+    bookSourceLabel: source ? labelOf('bookGradeSource', source) : '',
+    bookDefectText: bookDefectText(g.book),
+    photos: bookPhotos(g.images)
   })
+}
+
+function bookGradeValue(g) {
+  if (g && g.book && g.book.grade) return g.book.grade
+  return (g && g.bookGrade) || ''
+}
+
+function bookSourceValue(g) {
+  if (g && g.book && g.book.gradeSource) return g.book.gradeSource
+  return (g && g.gradeSource) || ''
+}
+
+function bookPhotos(images) {
+  return (images || []).filter((img) => img && typeof img === 'object' && img.fileId).map((img) => ({
+    fileId: img.fileId,
+    role: img.role || '',
+    roleLabel: img.role ? labelOf('bookPhotoRole', img.role) : '',
+    url: imageUrl(img),
+    thumbUrl: thumbUrl(img)
+  }))
+}
+
+function presentSnapshot(snap) {
+  if (!snap) return null
+  return {
+    grade: snap.grade || '',
+    gradeLabel: snap.grade ? labelOf('bookGrade', snap.grade) : '',
+    sourceLabel: snap.gradeSource ? labelOf('bookGradeSource', snap.gradeSource) : '',
+    kindLabel: snap.bookKind ? labelOf('bookKind', snap.bookKind) : '',
+    edition: snap.edition || '',
+    isbn: snap.isbn || '',
+    disclaimer: snap.disclaimer || '',
+    defectText: bookDefectText({ defects: snap.defects }),
+    photos: bookPhotos(snap.photos)
+  }
 }
 
 function bookDefectText(book) {
@@ -148,6 +187,7 @@ module.exports = {
   imageUrl,
   thumbFrom,
   presentGoods,
+  presentSnapshot,
   unwrapList,
   hasContact,
   clientId

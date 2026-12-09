@@ -22,6 +22,30 @@
     <view class="hint stage-hint" wx:elif="{{order.status === 'PAID'}}">见面核对之后，双方都确认，订单才完成。</view>
   </view>
 
+  <view class="card box" wx:if="{{order.book}}">
+    <view class="t">成交时的成色</view>
+    <view class="m">{{order.book.kindLabel}}{{order.book.kindLabel && order.book.grade ? ' · ' : ''}}{{order.book.grade}} {{order.book.gradeLabel}}</view>
+    <view class="m" wx:if="{{order.book.sourceLabel}}">{{order.book.sourceLabel}}</view>
+    <view class="m" wx:if="{{order.book.edition}}">版本 {{order.book.edition}}</view>
+    <view class="m" wx:if="{{order.book.isbn}}">ISBN {{order.book.isbn}}</view>
+    <view class="hint" wx:if="{{order.book.disclaimer}}">{{order.book.disclaimer}}</view>
+    <view class="hint" wx:if="{{order.book.defectText}}">瑕疵：{{order.book.defectText}}</view>
+    <view class="shots" wx:if="{{order.book.photos.length}}">
+      <view class="shot-wrap" wx:for="{{order.book.photos}}" wx:key="fileId">
+        <image class="shot" src="{{item.thumbUrl || item.url}}" mode="aspectFill" data-src="{{item.url}}" bindtap="previewBook" />
+        <text class="shot-role">{{item.roleLabel}}</text>
+      </view>
+    </view>
+    <view class="hint" wx:if="{{order.bookWindowClosed}}">成色异议要在交接完成后 7 日内提出。这 7 日不是无理由退货。</view>
+  </view>
+
+  <view class="card box" wx:if="{{order.bookDispute}}">
+    <view class="t">成色异议 · {{order.bookDispute.suggestionLabel}}</view>
+    <view class="m" wx:if="{{order.bookDispute.description}}">{{order.bookDispute.description}}</view>
+    <view class="m" wx:if="{{order.bookDispute.basis}}">{{order.bookDispute.basis}}</view>
+    <view class="hint">{{order.bookDispute.disclaimer}}</view>
+  </view>
+
   <view class="actions">
     <!-- 主按钮：模拟付款、确认面交 -->
     <view class="btn btn-primary" wx:if="{{can.PAY}}" bindtap="pay">
@@ -48,6 +72,10 @@
     </view>
 
     <!-- 柔樱警示立体按钮：申诉、取消订单 -->
+    <view class="btn btn-ghost" wx:if="{{order.canBookDispute}}" bindtap="openBookDispute">
+      <image class="btn-ico" src="/images/btns/retry-undo.png" mode="aspectFit" />
+      <text>成色异议</text>
+    </view>
     <view class="btn btn-warn" wx:if="{{courseMode !== 'course2' && can.OPEN_DISPUTE}}" bindtap="openDispute">
       <image class="btn-ico" src="/images/btns/warn-action.png" mode="aspectFit" />
       <text>申诉</text>

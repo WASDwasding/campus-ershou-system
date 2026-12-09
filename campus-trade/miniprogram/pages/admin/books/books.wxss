@@ -1,0 +1,5 @@
+@import "../admin.wxss";
+
+.tabs {
+  flex-wrap: wrap;
+}

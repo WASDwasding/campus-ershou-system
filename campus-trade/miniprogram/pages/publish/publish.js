@@ -60,7 +60,8 @@ Page({
     assessmentId: '',
     assessmentStatus: '',
     assessmentHint: '',
-    courseMode: ''
+    courseMode: '',
+    priceRangeText: ''
   },
   onLoad() {},
   onHide() {
@@ -188,14 +189,42 @@ Page({
     this.clearAssessment()
   },
   onBookGrade(e) {
-    this.setData({ bookGradeIndex: Number(e.detail.value) })
+    this.setData({ bookGradeIndex: Number(e.detail.value) }, () => this.scheduleRange())
   },
   clearAssessment() {
     this._photoKey = ''
-    this.setData({ assessmentId: '', assessmentStatus: '', assessmentHint: '', bookGradeIndex: -1 })
+    if (this._rangeTimer) clearTimeout(this._rangeTimer)
+    this.setData({ assessmentId: '', assessmentStatus: '', assessmentHint: '', bookGradeIndex: -1, priceRangeText: '' })
   },
   setF(e) {
     this.setData({ ['form.' + e.currentTarget.dataset.k]: e.detail.value })
+    if (this.data.bookFlow && e.currentTarget.dataset.k === 'title') this.scheduleRange()
+  },
+  scheduleRange() {
+    if (this._rangeTimer) clearTimeout(this._rangeTimer)
+    this._rangeTimer = setTimeout(() => this.loadPriceRange(), 400)
+  },
+  loadPriceRange() {
+    if (!this.data.bookFlow || this.data.assessmentStatus !== 'DONE') {
+      if (this.data.priceRangeText) this.setData({ priceRangeText: '' })
+      return
+    }
+    const grade = this.data.bookGrades[this.data.bookGradeIndex]
+    const title = ((this.data.form && this.data.form.title) || '').trim()
+    if (!grade || chars(title) < 2) {
+      this.setData({ priceRangeText: '' })
+      return
+    }
+    const seq = (this._rangeSeq = (this._rangeSeq || 0) + 1)
+    api.bookPriceRange({ title, grade: grade.value }).then((data) => {
+      if (seq !== this._rangeSeq || !data) return
+      const sample = Number(data.sampleCount) >= 3 ? '，取自同名同档的在售和已售标价' : ''
+      this.setData({
+        priceRangeText: '参考区间 ¥' + fenToYuan(data.priceFloor) + '–¥' + fenToYuan(data.priceCeiling) + sample + '。' + (data.disclaimer || '仅供参考，不改标价')
+      })
+    }).catch(() => {
+      if (seq === this._rangeSeq) this.setData({ priceRangeText: '' })
+    })
   },
   onCond(e) { this.setData({ condIndex: Number(e.detail.value) }) },
   onMeetup(e) { this.setData({ meetupIndex: Number(e.detail.value) }) },
@@ -473,7 +502,7 @@ Page({
         assessmentStatus: 'DONE',
         assessmentHint: row.hint || row.capReason || row.disclaimer || '请确认成色后再发布',
         bookGradeIndex: gradeIndex
-      })
+      }, () => this.scheduleRange())
       if (gradeIndex < 0) wx.showToast({ title: '请自己选择成色后再发布', icon: 'none' })
       else wx.showToast({ title: '请确认成色后发布', icon: 'none' })
     }).catch((err) => {

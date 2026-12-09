@@ -288,6 +288,16 @@
   pointer-events: none;
 }
 
+.grade-tabs {
+  white-space: nowrap;
+  padding: 8rpx 24rpx 0;
+  box-sizing: border-box;
+}
+
+.grade-tabs .chip {
+  margin-right: 14rpx;
+}
+
 .sorts {
   display: flex;
   align-items: flex-end;

@@ -24,7 +24,9 @@
     "pages/admin/disputes/disputes",
     "pages/admin/dispute/dispute",
     "pages/admin/reports/reports",
-    "pages/admin/report/report"
+    "pages/admin/report/report",
+    "pages/admin/books/books",
+    "pages/admin/book/book"
   ],
   "window": {
     "navigationBarBackgroundColor": "#F3F8FC",

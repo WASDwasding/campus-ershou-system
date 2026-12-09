@@ -1,0 +1,14 @@
+<view class="page">
+  <view class="tabs">
+    <view class="chip {{status === item.id ? 'chip-on' : ''}}" wx:for="{{tabs}}" wx:key="id" bindtap="setStatus" data-id="{{item.id}}">{{item.label}}</view>
+  </view>
+  <view class="card item" wx:for="{{list}}" wx:key="assessmentId" bindtap="open" data-id="{{item.assessmentId}}">
+    <view class="t">评估 {{item.assessmentId}} · {{item.statusLabel}}</view>
+    <view class="m">{{item.kindLabel}}{{item.gradeText ? ' · ' + item.gradeText : ''}}</view>
+    <view class="m">卖家 {{item.sellerId}}{{item.inspectedText ? ' · 已抽检 ' + item.inspectedText : ''}}</view>
+  </view>
+  <view class="empty" wx:if="{{!list.length}}">
+    <image class="empty-illust" src="/images/empty/goods.png" mode="aspectFit" />
+    <view class="empty-text">没有评估记录</view>
+  </view>
+</view>

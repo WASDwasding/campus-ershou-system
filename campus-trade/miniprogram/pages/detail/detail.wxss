@@ -194,3 +194,34 @@
 .grow {
   flex: 1;
 }
+
+.manage-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-top: 16rpx;
+}
+
+.manage-slot {
+  width: 148rpx;
+}
+
+.manage-img {
+  width: 148rpx;
+  height: 148rpx;
+  border-radius: 16rpx;
+  background: var(--soft);
+}
+
+.manage-role {
+  display: block;
+  margin-top: 6rpx;
+  text-align: center;
+}
+
+.manage-del {
+  margin-top: 4rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: var(--danger);
+}
