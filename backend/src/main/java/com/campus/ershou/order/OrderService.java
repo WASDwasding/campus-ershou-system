@@ -3,6 +3,7 @@ package com.campus.ershou.order;
 import com.campus.ershou.admin.AuditService;
 import com.campus.ershou.book.BookDisputeService;
 import com.campus.ershou.book.BookSnapshotService;
+import com.campus.ershou.auth.WhitelistService;
 import com.campus.ershou.common.api.ApiException;
 import com.campus.ershou.common.api.ErrorCode;
 import com.campus.ershou.common.api.FieldErrorItem;
@@ -83,6 +84,9 @@ public class OrderService {
     private final AppProperties props;
     private final BookSnapshotService bookSnapshots;
     private final BookDisputeService bookDisputes;
+    private final WhitelistService whitelistService;
+    private final InvoiceService invoiceService;
+    private final ShipmentService shipmentService;
 
     public OrderService(
             OrderMapper orderMapper,
@@ -107,7 +111,10 @@ public class OrderService {
             StringRedisTemplate redis,
             AppProperties props,
             BookSnapshotService bookSnapshots,
-            BookDisputeService bookDisputes
+            BookDisputeService bookDisputes,
+            WhitelistService whitelistService,
+            InvoiceService invoiceService,
+            ShipmentService shipmentService
     ) {
         this.orderMapper = orderMapper;
         this.orderTx = orderTx;
@@ -132,10 +139,14 @@ public class OrderService {
         this.props = props;
         this.bookSnapshots = bookSnapshots;
         this.bookDisputes = bookDisputes;
+        this.whitelistService = whitelistService;
+        this.invoiceService = invoiceService;
+        this.shipmentService = shipmentService;
     }
 
     public Map<String, Object> create(long userId, Long goodsId, Integer quantity, String idempotencyKey, String ip) {
         requireVerified(userId);
+        whitelistService.requireTrading(userId);
         rateLimitService.check("order-create", String.valueOf(userId), 10, Duration.ofHours(1));
         return idempotencyStore.run(userId, idempotencyKey, () -> createOnce(userId, goodsId, quantity, ip));
     }
@@ -544,6 +555,8 @@ public class OrderService {
         data.put("dispute", dispute == null ? null : disputeView(dispute));
         data.put("bookSnapshot", bookSnapshots.view(order.getId()));
         data.put("bookDispute", bookDisputes.stored(order.getId()));
+        data.put("invoice", invoiceService.summary(order.getId()));
+        data.put("shipment", shipmentService.viewOf(order.getId()));
         data.put("allowedActions", viewerId == null ? List.of() : actions(order, viewerId));
         data.put("paidAt", Times.at(order.getPaidAt()));
         data.put("completedAt", Times.at(order.getCompletedAt()));
@@ -685,6 +698,12 @@ public class OrderService {
                     actions.add("CONFIRM_HANDOVER");
                 }
                 actions.add("OPEN_DISPUTE");
+                String shipment = shipmentService.status(order.getId());
+                if (shipment == null) {
+                    actions.add("START_SHIPMENT");
+                } else if (!"DELIVERED".equals(shipment)) {
+                    actions.add("ADVANCE_SHIPMENT");
+                }
             }
             case "DISPUTED" -> {
                 DisputeRecord open = disputeMapper.findOpen(order.getId());

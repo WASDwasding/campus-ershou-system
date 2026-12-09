@@ -1,0 +1,17 @@
+<view class="page">
+  <view class="hero">
+    <image class="logo" src="/images/brand-mark.png" mode="aspectFit" />
+    <view class="name">先选一门课</view>
+    <view class="sub">两边用的是同一个小程序。选完只看到这一门要演示的内容。</view>
+  </view>
+
+  <view class="card choice {{current === 'course1' ? 'on' : ''}}" hover-class="press" bindtap="pick" data-mode="course1">
+    <view class="title">课程1 · 闲置交易</view>
+    <view class="desc">书籍和别的闲置都在。可以发布、浏览、模拟付款、面交，也有订单聊天、申诉和举报。</view>
+  </view>
+
+  <view class="card choice {{current === 'course2' ? 'on' : ''}}" hover-class="press" bindtap="pick" data-mode="course2">
+    <view class="title">课程2 · 纸质书</view>
+    <view class="desc">只卖纸质书。拍照后评估成色，再模拟付款、见面交货。</view>
+  </view>
+</view>

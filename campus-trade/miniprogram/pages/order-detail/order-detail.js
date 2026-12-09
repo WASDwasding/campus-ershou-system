@@ -1,4 +1,5 @@
 const api = require('../../utils/api')
+const course = require('../../utils/course')
 const { showError, isBusinessError } = require('../../utils/request')
 const { fenToYuan, labelOf, formatTime, chars, hasContact, clientId } = require('../../utils/format')
 
@@ -18,12 +19,16 @@ function orderStatusClass(status) {
 }
 
 Page({
-  data: { order: {}, can: {}, error: '' },
+  data: { order: {}, can: {}, error: '', courseMode: '' },
   onLoad(q) {
     this.id = q.id
     this._seq = 0
   },
-  onShow() { this.load() },
+  onShow() {
+    if (!course.ensure()) return
+    this.setData({ courseMode: course.get() })
+    this.load()
+  },
   load() {
     this._seq += 1
     const seq = this._seq

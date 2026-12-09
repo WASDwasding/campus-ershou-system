@@ -1,5 +1,6 @@
 const api = require('../../utils/api')
 const session = require('../../utils/session')
+const course = require('../../utils/course')
 const { showError } = require('../../utils/request')
 const { yuanToFen, fenToYuan, chars, hasContact, imageUrl } = require('../../utils/format')
 
@@ -21,6 +22,14 @@ function emptySlots() {
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function blank(value) {
+  return !String(value || '').trim()
+}
+
+function sameText(left, right) {
+  return String(left || '').trim() === String(right || '').trim()
 }
 
 Page({
@@ -50,16 +59,24 @@ Page({
     bookSlots: emptySlots(),
     assessmentId: '',
     assessmentStatus: '',
-    assessmentHint: ''
+    assessmentHint: '',
+    courseMode: ''
   },
   onLoad() {},
   onHide() {
     if (this._picking) this._pickerHid = true
   },
   onShow() {
-    if (!session.token()) {
-      wx.reLaunch({ url: '/pages/login/login' })
-      return
+    if (!course.ensure()) return
+    const mode = course.get()
+    const switched = this._course && this._course !== mode
+    this._course = mode
+    this.setData({ courseMode: mode })
+    if (switched) {
+      this.editId = ''
+      this._catChosen = false
+      this._draftApplied = null
+      this.setData({ goodsId: '', catIndex: 0, images: [], form: emptyForm(), bookFlow: mode === 'course2' })
     }
     // 选图会让页面 onHide/onShow 一次，这不是重新进入发布页
     if (this._pickerHid) {
@@ -68,6 +85,7 @@ Page({
     }
     const editId = session.takeEditGoods()
     if (editId || this.editId) {
+      this._draftApplied = null
       this.setData({ images: [], catIndex: 0, condIndex: 0, meetupIndex: 0, form: emptyForm() })
     }
     this.editId = editId
@@ -82,16 +100,14 @@ Page({
   prepare() {
     Promise.all([api.ensureMeta(), api.categories(), api.buildings({ meetupOnly: true })])
       .then(([meta, cats, buildings]) => {
-        const categories = Array.isArray(cats) ? cats : (cats && cats.list) || []
+        const allCategories = Array.isArray(cats) ? cats : (cats && cats.list) || []
+        const categories = allCategories.filter((item) => course.allows(item))
         const meetups = Array.isArray(buildings) ? buildings : (buildings && buildings.list) || []
         const conditions = (meta.enums && meta.enums.goodsCondition) || []
         const bookKinds = (meta.enums && meta.enums.bookKind) || []
         const bookGrades = (meta.enums && meta.enums.bookGrade) || []
         let catIndex = this.data.catIndex
-        if (!this.editId && !this._catChosen) {
-          const ordinary = categories.findIndex((c) => !c.book)
-          catIndex = ordinary >= 0 ? ordinary : 0
-        }
+        if (!this.editId && !this._catChosen) catIndex = 0
         const category = categories[catIndex]
         this.setData({
           categories,
@@ -115,6 +131,12 @@ Page({
   },
   fill(id) {
     api.goodsDetail(id).then((g) => {
+      if (!course.allows(g)) {
+        this.editId = ''
+        this.setData({ goodsId: '' })
+        wx.showToast({ title: '课程2只能改纸质书', icon: 'none' })
+        return
+      }
       const images = (g.images || []).map((img) => ({
         fileId: img.fileId || img.id,
         url: imageUrl(img)
@@ -195,23 +217,44 @@ Page({
           wx.showToast({ title: '没有生成草稿，请继续手填', icon: 'none' })
           return
         }
+        const prev = this._draftApplied || {}
         const form = Object.assign({}, this.data.form)
-        if (!String(form.title || '').trim() && draft.title) form.title = draft.title
-        if (!String(form.description || '').trim() && draft.description) form.description = draft.description
-        if (!String(form.tradeNote || '').trim() && draft.tradeNote) form.tradeNote = draft.tradeNote
-        if (!String(form.priceYuan || '').trim() && draft.suggestedPrice != null) {
-          form.priceYuan = fenToYuan(draft.suggestedPrice)
+        const applied = {
+          title: prev.title,
+          description: prev.description,
+          tradeNote: prev.tradeNote,
+          priceYuan: prev.priceYuan,
+          catIndex: prev.catIndex,
+          condIndex: prev.condIndex
         }
+        const fillText = (key, incoming) => {
+          if (blank(incoming)) return
+          if (blank(form[key]) || sameText(form[key], prev[key])) {
+            form[key] = String(incoming).trim()
+            applied[key] = form[key]
+          }
+        }
+        fillText('title', draft.title)
+        fillText('description', draft.description)
+        fillText('tradeNote', draft.tradeNote)
+        if (draft.suggestedPrice != null) fillText('priceYuan', fenToYuan(draft.suggestedPrice))
         const next = { form }
-        const untouched = !String(this.data.form.title || '').trim() && !String(this.data.form.description || '').trim()
-        if (untouched && draft.categoryId) {
-          const catIndex = this.data.categories.findIndex((c) => c.id === draft.categoryId)
-          if (catIndex >= 0) next.catIndex = catIndex
+        const first = !this._draftApplied
+        const textWasEmpty = blank(this.data.form.title) && blank(this.data.form.description)
+        const fillIndex = (key, index) => {
+          if (index < 0) return
+          const canReplace = first ? textWasEmpty : this.data[key] === prev[key]
+          if (!canReplace) return
+          next[key] = index
+          applied[key] = index
         }
-        if (untouched && draft.condition) {
-          const condIndex = this.data.conditions.findIndex((c) => c.value === draft.condition)
-          if (condIndex >= 0) next.condIndex = condIndex
+        if (draft.categoryId) {
+          fillIndex('catIndex', this.data.categories.findIndex((item) => item.id === draft.categoryId))
         }
+        if (draft.condition) {
+          fillIndex('condIndex', this.data.conditions.findIndex((item) => item.value === draft.condition))
+        }
+        this._draftApplied = applied
         this.setData(next)
         wx.showToast({ title: '草稿已填入，请确认后发布', icon: 'none' })
       })
@@ -369,6 +412,7 @@ Page({
         setTimeout(() => {
           wx.navigateTo({ url: '/pages/detail/detail?id=' + (g.id || this.editId) })
           this.editId = ''
+          this._draftApplied = null
           this.setData({
             goodsId: '',
             images: [],

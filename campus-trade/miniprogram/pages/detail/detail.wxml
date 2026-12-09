@@ -2,8 +2,8 @@
   <page-nav
     title="商品详情"
     back="{{true}}"
-    leftText="{{item.id ? '举报' : ''}}"
-    leftIcon="{{item.id ? '/images/btns/warn-action.png' : ''}}"
+    leftText="{{item.id && courseMode !== 'course2' ? '举报' : ''}}"
+    leftIcon="{{item.id && courseMode !== 'course2' ? '/images/btns/warn-action.png' : ''}}"
     leftTone="warn"
     bind:left="report"
   />
@@ -50,7 +50,7 @@
       <view class="hint extra-line" wx:if="{{item.book.isbn}}">ISBN {{item.book.isbn}}</view>
     </view>
 
-    <view class="card block">
+    <view class="card block" wx:if="{{courseMode !== 'course2'}}">
       <view class="section-title">建议价</view>
       <view class="btn btn-ai quote-btn" hover-class="btn-ai-press" bindtap="loadQuote">
         <image class="ai-ico" src="/images/icons/ai-sparkle.png" mode="aspectFit" />

@@ -1,6 +1,7 @@
 {
   "pages": [
     "pages/login/login",
+    "pages/course/course",
     "pages/index/index",
     "pages/publish/publish",
     "pages/notifications/notifications",

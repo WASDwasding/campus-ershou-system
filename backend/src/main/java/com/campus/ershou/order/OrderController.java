@@ -5,6 +5,7 @@ import com.campus.ershou.common.security.LoginAdmin;
 import com.campus.ershou.common.security.LoginUser;
 import com.campus.ershou.common.web.ClientIp;
 import com.campus.ershou.order.dto.CancelOrderRequest;
+import com.campus.ershou.order.dto.EmptyRequest;
 import com.campus.ershou.order.dto.CreateOrderRequest;
 import com.campus.ershou.order.dto.DisputeRequest;
 import com.campus.ershou.order.dto.ResolveDisputeRequest;
@@ -29,11 +30,21 @@ public class OrderController {
     private final OrderService orderService;
     private final OrderMessageService orderMessageService;
     private final PayService payService;
+    private final InvoiceService invoiceService;
+    private final ShipmentService shipmentService;
 
-    public OrderController(OrderService orderService, OrderMessageService orderMessageService, PayService payService) {
+    public OrderController(
+            OrderService orderService,
+            OrderMessageService orderMessageService,
+            PayService payService,
+            InvoiceService invoiceService,
+            ShipmentService shipmentService
+    ) {
         this.orderService = orderService;
         this.orderMessageService = orderMessageService;
         this.payService = payService;
+        this.invoiceService = invoiceService;
+        this.shipmentService = shipmentService;
     }
 
     @PostMapping("/api/orders")
@@ -75,6 +86,32 @@ public class OrderController {
             HttpServletRequest httpRequest
     ) {
         return ApiResponse.ok(orderService.cancel(loginUser.userId(), orderId, ClientIp.resolve(httpRequest)));
+    }
+
+    @GetMapping("/api/orders/{orderId}/invoice")
+    public ApiResponse<Map<String, Object>> invoice(
+            @AuthenticationPrincipal LoginUser loginUser,
+            @PathVariable long orderId
+    ) {
+        return ApiResponse.ok(invoiceService.get(loginUser.userId(), orderId));
+    }
+
+    @PostMapping("/api/orders/{orderId}/shipment")
+    public ApiResponse<Map<String, Object>> startShipment(
+            @AuthenticationPrincipal LoginUser loginUser,
+            @PathVariable long orderId,
+            @RequestBody(required = false) EmptyRequest request
+    ) {
+        return ApiResponse.ok(shipmentService.start(loginUser.userId(), orderId));
+    }
+
+    @PostMapping("/api/orders/{orderId}/shipment/advance")
+    public ApiResponse<Map<String, Object>> advanceShipment(
+            @AuthenticationPrincipal LoginUser loginUser,
+            @PathVariable long orderId,
+            @RequestBody(required = false) EmptyRequest request
+    ) {
+        return ApiResponse.ok(shipmentService.advance(loginUser.userId(), orderId));
     }
 
     @GetMapping("/api/orders/{orderId}/messages")

@@ -1,5 +1,6 @@
 const api = require('../../utils/api')
 const session = require('../../utils/session')
+const course = require('../../utils/course')
 const { showError, isBusinessError } = require('../../utils/request')
 const { presentGoods, fenToYuan, chars, clientId } = require('../../utils/format')
 
@@ -16,12 +17,14 @@ function buyBlockReason(item) {
 }
 
 Page({
-  data: { item: {}, quote: null, blockReason: '', error: '' },
+  data: { item: {}, quote: null, blockReason: '', error: '', courseMode: '' },
   onLoad(q) {
     this.id = q.id
     this._seq = 0
   },
   onShow() {
+    if (!course.ensure()) return
+    this.setData({ courseMode: course.get() })
     this.load()
   },
   load() {
@@ -31,6 +34,17 @@ Page({
     Promise.all([api.ensureMeta(), api.goodsDetail(this.id)])
       .then(([, g]) => {
         if (seq !== this._seq) return
+        if (!course.allows(g)) {
+          wx.showToast({
+            title: '课程2只看纸质书',
+            icon: 'none'
+          })
+          setTimeout(() => {
+            if (getCurrentPages().length > 1) wx.navigateBack()
+            else wx.switchTab({ url: '/pages/index/index' })
+          }, 400)
+          return
+        }
         const item = presentGoods(g)
         if (!item.viewer) item.viewer = {}
         if (!item.seller) item.seller = {}

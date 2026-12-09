@@ -1,5 +1,6 @@
 package com.campus.ershou.book;
 
+import com.campus.ershou.auth.WhitelistService;
 import com.campus.ershou.book.dto.PublishBookRequest;
 import com.campus.ershou.common.api.ApiException;
 import com.campus.ershou.common.api.ErrorCode;
@@ -7,6 +8,7 @@ import com.campus.ershou.common.api.FieldErrorItem;
 import com.campus.ershou.common.campus.BuildingMapper;
 import com.campus.ershou.common.campus.BuildingView;
 import com.campus.ershou.common.util.ContactInfo;
+import com.campus.ershou.common.util.ProhibitedText;
 import com.campus.ershou.goods.GoodsImageRow;
 import com.campus.ershou.goods.GoodsMapper;
 import com.campus.ershou.goods.GoodsRow;
@@ -30,6 +32,7 @@ public class BookPublishService {
     private final UserService userService;
     private final BuildingMapper buildingMapper;
     private final BookCatalog bookCatalog;
+    private final WhitelistService whitelistService;
 
     public BookPublishService(
             BookMapper bookMapper,
@@ -37,7 +40,8 @@ public class BookPublishService {
             GoodsService goodsService,
             UserService userService,
             BuildingMapper buildingMapper,
-            BookCatalog bookCatalog
+            BookCatalog bookCatalog,
+            WhitelistService whitelistService
     ) {
         this.bookMapper = bookMapper;
         this.goodsMapper = goodsMapper;
@@ -45,6 +49,7 @@ public class BookPublishService {
         this.userService = userService;
         this.buildingMapper = buildingMapper;
         this.bookCatalog = bookCatalog;
+        this.whitelistService = whitelistService;
     }
 
     public Map<String, Object> priceRange(long userId, String title, String grade) {
@@ -83,6 +88,7 @@ public class BookPublishService {
         if (seller.isPublishBanned()) {
             throw ApiException.of(ErrorCode.PUBLISH_BANNED);
         }
+        whitelistService.requireTrading(sellerId);
         BookAssessment assessment = bookMapper.findAssessment(request.assessmentId());
         if (assessment == null || assessment.getSellerId() == null || assessment.getSellerId() != sellerId) {
             throw ApiException.of(ErrorCode.NOT_FOUND);
@@ -109,6 +115,13 @@ public class BookPublishService {
                 || ContactInfo.contains(request.tradeNote())
                 || aliases.stream().anyMatch(ContactInfo::contains)) {
             throw ApiException.of(ErrorCode.CONTACT_INFO_NOT_ALLOWED);
+        }
+        rejectProhibited(request.title(), "title");
+        rejectProhibited(request.description(), "description");
+        rejectProhibited(request.edition(), "edition");
+        rejectProhibited(request.tradeNote(), "tradeNote");
+        for (String alias : aliases) {
+            rejectProhibited(alias, "aliases");
         }
         if (count(request.description()) < 1) {
             throw ApiException.validation(List.of(new FieldErrorItem("description", "描述长度为 1–500")));
@@ -202,6 +215,13 @@ public class BookPublishService {
             goodsMapper.offShelfOne(goodsId, sellerId);
         }
         return goodsService.detail(sellerId, goodsId);
+    }
+
+    private static void rejectProhibited(String text, String field) {
+        if (ProhibitedText.contains(text)) {
+            throw ApiException.of(ErrorCode.PROHIBITED_CONTENT, Map.of(
+                    "fieldErrors", List.of(new FieldErrorItem(field, "内容包含禁售信息"))));
+        }
     }
 
     private static String isbn(String raw) {

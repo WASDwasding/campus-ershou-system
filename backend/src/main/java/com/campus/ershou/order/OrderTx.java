@@ -33,6 +33,7 @@ public class OrderTx {
     private final DisputeMapper disputeMapper;
     private final UserMapper userMapper;
     private final BookSnapshotService bookSnapshots;
+    private final InvoiceMapper invoiceMapper;
 
     public OrderTx(
             OrderMapper orderMapper,
@@ -41,7 +42,8 @@ public class OrderTx {
             PaymentNotifyMapper paymentNotifyMapper,
             DisputeMapper disputeMapper,
             UserMapper userMapper,
-            BookSnapshotService bookSnapshots
+            BookSnapshotService bookSnapshots,
+            InvoiceMapper invoiceMapper
     ) {
         this.orderMapper = orderMapper;
         this.goodsMapper = goodsMapper;
@@ -50,6 +52,7 @@ public class OrderTx {
         this.disputeMapper = disputeMapper;
         this.userMapper = userMapper;
         this.bookSnapshots = bookSnapshots;
+        this.invoiceMapper = invoiceMapper;
     }
 
     @Transactional
@@ -126,6 +129,7 @@ public class OrderTx {
             }
             paymentNotifyMapper.insert(payment.getId(), notifyNo, amount, true, null);
             orderMapper.insertEvent(order.getId(), "PENDING_PAY", "PAID", "SYSTEM", null);
+            issueInvoice(order);
             return PayOutcome.APPLIED;
         }
         boolean stillThisOrder = active != null && active.getId().equals(order.getId());
@@ -243,6 +247,33 @@ public class OrderTx {
             throw ApiException.of(ErrorCode.ORDER_STATUS_INVALID);
         }
         orderMapper.insertEvent(order.getId(), "DISPUTED", "CANCELLED", "ADMIN", null);
+        invoiceMapper.voidIssued(order.getId());
+    }
+
+    private void issueInvoice(OrderRecord order) {
+        if (invoiceMapper.findByOrder(order.getId()) != null) {
+            return;
+        }
+        String title = order.getGoodsTitle() == null || order.getGoodsTitle().isBlank() ? "商品" : order.getGoodsTitle();
+        for (int attempt = 0; attempt < 3; attempt++) {
+            InvoiceRow row = new InvoiceRow();
+            row.setOrderId(order.getId());
+            row.setInvoiceNo("INV" + STAMP.format(LocalDateTime.now(Times.SHANGHAI)) + Randoms.digits(4));
+            row.setGoodsTitle(title);
+            row.setAmount(order.getAmount());
+            row.setTaxNo(InvoiceMapper.TAX_NO);
+            row.setIssuerName(InvoiceMapper.ISSUER);
+            row.setDisclaimer(InvoiceMapper.DISCLAIMER);
+            try {
+                invoiceMapper.insert(row);
+                return;
+            } catch (DuplicateKeyException ex) {
+                if (invoiceMapper.findByOrder(order.getId()) != null) {
+                    return;
+                }
+            }
+        }
+        throw ApiException.of(ErrorCode.CONFLICT, "模拟发票没有生成，请重试支付确认");
     }
 
     public enum PayOutcome {

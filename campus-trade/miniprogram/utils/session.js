@@ -19,6 +19,7 @@ function clear() {
   wx.removeStorageSync(TOKEN)
   wx.removeStorageSync(USER)
   wx.removeStorageSync(EDIT_GOODS)
+  require('./course').clear()
 }
 
 function verified() {

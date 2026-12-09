@@ -19,9 +19,10 @@
 
 | 文件 | 内容 |
 | --- | --- |
-| [course/D3-第一组-软件需求规格说明书-V1.6.docx](./course/D3-第一组-软件需求规格说明书-V1.6.docx) | 需求说明书 V1.6 |
-| [course/第一组项目计划书.docx](./course/第一组项目计划书.docx) | 项目计划书 |
-| [course/TONEW.md](./course/TONEW.md) | Git 新手教程 |
+| [course1/D3-第一组-软件需求规格说明书-V1.6.docx](./course1/D3-第一组-软件需求规格说明书-V1.6.docx) | 课程1需求说明书 V1.6 |
+| [course1/第一组项目计划书.docx](./course1/第一组项目计划书.docx) | 课程1项目计划书 |
+| [course1/TONEW.md](./course1/TONEW.md) | Git 新手教程 |
+| [course2/](./course2/) | 课程2实验材料 |
 
 ## 设计
 

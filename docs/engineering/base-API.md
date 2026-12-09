@@ -1,6 +1,6 @@
 # 校园二手交易平台 · Base API
 
-v1.11（2026-12-07）。交易、支付、聊天、申诉和原有 AI 仍按 v1.6.2。纸质书成色评估见 §15。线上地址和库名不变。
+v1.12（2026-12-09）。交易、支付、聊天、申诉和原有 AI 仍按 v1.6.2。纸质书成色评估见 §15。白名单、禁售拦截、模拟发票和模拟配送见 §16。线上地址和库名不变。
 
 线上 `https://simpleyi.site` 仍是改正前的进程，已部署行为见 [STATUE.md](./STATUE.md)。本文是下一版约定。改代码前以本文为准；与本文冲突的旧字段、旧状态机和旧路径停止使用。
 
@@ -18,6 +18,10 @@ v1.11（2026-12-07）。交易、支付、聊天、申诉和原有 AI 仍按 v1.
 - 待面交可申诉。管理员结案只有取消订单、继续完成、驳回。
 - 通知反映订单、支付、聊天、申诉和本人举报。通知里不能回复。
 - 已认证学生在商品详情举报该商品。管理员下架或驳回，并写理由。
+- 管理员导入校园身份白名单。名单为空时不改变现有登录、发布和下单。导入之后，学号不在名单或状态为已离校的用户不能发布、不能重新上架、不能创建成色评估、不能下单，仍可登录和浏览。
+- 发布前拦截禁售词。命中则拒绝本次提交，不自动下架已有商品。只拍到空白页仍按 §15 要求补拍。
+- 沙箱支付被采纳后生成模拟发票。票据标明不是真实发票。
+- 待面交订单可演示模拟配送。不连接快递公司，不代替当面交接，也不把订单改成已完成。
 
 **本期不做，旧约定里的这些路径撤下：**
 
@@ -32,7 +36,7 @@ v1.11（2026-12-07）。交易、支付、聊天、申诉和原有 AI 仍按 v1.
 | `POST /api/ai/bargain` | 本期只有参考价，不做议价话术 |
 | 举报用户、举报消息、警告、封号 | 举报只做到商品详情。封号会使账号不能登录，和说明书的处罚不是一回事 |
 | 待支付最多 3 笔、超时 3 次禁止下单 | 说明书没有这两条限制 |
-| 模拟发票 `/api/orders/{id}/invoice` | V1.6 不验收 |
+| （v1.6 曾撤下模拟发票） | v1.12 起恢复，见 §16。只生成模拟票据 |
 | 真实支付、站内钱包、真实退款、微信订阅消息、账号注销、自然语言搜索、求购、候补、学校统一身份接口 | 本期不做 |
 
 已支付之后，买家和卖家都不能取消。已支付订单只有管理员在申诉里选择「取消订单」时才结束，支付状态改为模拟退回，不发生真实退款。
@@ -189,6 +193,11 @@ QQ：   (?:qq|扣扣|企鹅)[\s:：]*[1-9]\d{4,10}
 | 纸质书 | DELETE | `/api/books/goods/{goodsId}/images/{fileId}` | 卖家。未成交，且没有成交快照 |
 | 纸质书 | POST | `/api/orders/{orderId}/book-disputes` | 已认证的买家或卖家。交接完成后 7 日内 |
 | 纸质书 | GET | `/api/orders/{orderId}/book-disputes` | 买家或卖家 |
+| 订单 | GET | `/api/orders/{orderId}/invoice` | 买家或卖家。沙箱支付被采纳之后才有 |
+| 订单 | POST | `/api/orders/{orderId}/shipment` | 买家或卖家。仅待面交。请求体 `{}` |
+| 订单 | POST | `/api/orders/{orderId}/shipment/advance` | 买家或卖家。把模拟配送向前推进一步。请求体 `{}` |
+| 管理 | POST | `/api/admin/whitelist` | 管理员。导入或更新校园身份白名单 |
+| 管理 | GET | `/api/admin/whitelist?keyword=&status=` | 管理员。不返回完整学号 |
 | 管理 | GET | `/api/admin/book-assessments?status=` | 管理员 |
 | 管理 | GET | `/api/admin/book-assessments/{id}` | 管理员。含瑕疵框和抽检说明 |
 | 管理 | POST | `/api/admin/book-assessments/{id}/inspect` | 管理员。`{ "note" }` 2–100 字 |
@@ -606,6 +615,9 @@ Redis 键都加 `campus:`：`lock:goods:{id}` 5 秒；`idem:{userId}:{key}` 10 �
 | `BOOK_ASSESSMENT_PENDING` | 409 | 成色评估尚未完成，或需要补拍 |
 | `BOOK_ASSESSMENT_USED` | 409 | 这次评估已经用于发布 |
 | `BOOK_DISPUTE_WINDOW` | 409 | 已超过成交后 7 日 |
+| `NOT_ON_WHITELIST` | 403 | 白名单已导入，当前学号不在名单内 |
+| `LEFT_CAMPUS` | 403 | 白名单标记为已离校，不能发布或下单 |
+| `PROHIBITED_CONTENT` | 400 | 标题、描述等文本命中禁售词 |
 | `LOGIN_LOCKED` | 429 | 学号密码或管理员登录失败次数过多 |
 | `INTERNAL_ERROR` | 500 | 服务器错误 |
 | `UPSTREAM_UNAVAILABLE` | 503 | 微信或模型上游不可用 |
@@ -685,6 +697,92 @@ Redis 键都加 `campus:`：`lock:goods:{id}` 5 秒；`idem:{userId}:{key}` 10 �
 
 已定、文档里原先开放的四点，本节按这个口径实现：多种痕迹取更差的一档；版权页不计入三张内容照片，专业书不强制版权页；7 日从双方确认交接完成起算；建议由系统对照快照立刻给出，48 小时是上限，不是先等满 48 小时。
 
+## 16. 白名单、禁售、模拟发票与模拟配送
+
+这四项补课程里已经说定、后端还没做的部分。真钱、真快递、真发票和真退款仍然不做。会上没写死的发起人和字段，按下面的约定实现。
+
+### 16.1 校园身份白名单
+
+管理员导入一份学号名单。商品页仍然不展示学号、房间号和微信号。登录方式不变，不在名单里的人也可以登录和浏览。
+
+`campus_whitelist` 一行对应一个学号摘要。状态只有 `ACTIVE`（在校）和 `LEFT`（已离校）。同一学号再次导入时更新姓名、学院和状态，不新增第二行。
+
+**导入** `POST /api/admin/whitelist`。管理员。一次 1–100 条。
+
+```json
+{
+  "entries": [
+    { "studentNo": "20210001", "name": "张三", "college": "计算机学院", "status": "ACTIVE" }
+  ]
+}
+```
+
+`studentNo` 为 6–20 位数字。`name` 可选，1–20 字。`college` 可选，1–40 字。`status` 省略时为 `ACTIVE`。同一请求里学号重复：400，字段 `entries`。响应 `{ "received", "inserted", "updated" }`。列表和审计不记录完整学号。
+
+**查询** `GET /api/admin/whitelist?keyword=&status=`。`status` 只能是 `ACTIVE` 或 `LEFT`。`keyword` 为纯数字时按学号精确匹配；否则匹配姓名或学院。列表项：`id`、`studentNoMasked`、`name`、`college`、`status`、`updatedAt`。没有完整学号。
+
+**何时拦截。** 表里还没有任何一行时，不检查白名单，已有演示账号照常发布和下单。一旦导入过至少一行，下面这些操作要求当前用户的学号在名单中且为 `ACTIVE`：
+
+- `POST /api/goods`、`PUT /api/goods/{id}`、重新上架
+- `POST /api/books/assessments`、`POST /api/books/goods`
+- `POST /api/orders`
+
+不在名单内：403 `NOT_ON_WHITELIST`。状态为 `LEFT`：403 `LEFT_CAMPUS`。浏览、登录、待面交、确认交接和成色异议不因白名单中断。
+
+### 16.2 发布前禁售拦截
+
+检查标题、描述、交易说明、同义叫法，纸质书再加版本。创建成色评估时检查书名。先做与联系方式相同的 NFKC。命中下列任一用语即 400 `PROHIBITED_CONTENT`，`fieldErrors` 指出字段，不返回命中的词：
+
+`盗版`、`扫描版`、`扫描件`、`电子版`、`电子书`、`考试答案`、`出售答案`、`试题答案`、`假证`、`身份证`、`学生证`。
+
+这次提交被拒绝，已上架商品保持原状，不自动下架。空白页、过暗和模糊仍按 §15，提示补拍，不记成禁售。
+
+### 16.3 模拟发票
+
+沙箱支付被采纳、订单进入待面交时生成一张发票。一单一张。取消或超时后的迟到支付不开发票。管理员在申诉里取消订单、支付改为模拟退回时，发票状态改为 `VOID`。
+
+未支付成功时，`GET /api/orders/{orderId}/invoice` 为 404。买家或卖家可以读取。别人的订单 403。
+
+```json
+{
+  "invoiceNo": "INV202612091030001234",
+  "simulated": true,
+  "status": "ISSUED",
+  "goodsTitle": "高等数学",
+  "amount": 1500,
+  "taxNo": "91110000MOCK00000X",
+  "issuerName": "校园二手交易平台（模拟开票方）",
+  "disclaimer": "这不是真实发票，不能用于报销或纳税",
+  "issuedAt": "2026-12-09T10:30:00+08:00",
+  "voidedAt": null
+}
+```
+
+`taxNo` 是固定的演示税号，不是卖家或买家的纳税识别号。`status` 为 `VOID` 时 `voidedAt` 有值，`disclaimer` 不变。订单详情增加 `invoice`：没有发票时为 null，有则只含 `invoiceNo`、`status`、`simulated`、`disclaimer`。
+
+### 16.4 模拟配送
+
+同校区仍以当面交接完成订单。模拟配送只演示物流状态，双方在待面交时都可以发起，也可以继续确认面交。
+
+`POST /api/orders/{orderId}/shipment`，请求体 `{}`。仅 `PAID`。创建后状态为 `PICKED_UP`。同一订单已经有配送记录时返回当前记录，不另建一单。待支付、申诉中、已完成、已取消：409 `ORDER_STATUS_INVALID`。
+
+`POST /api/orders/{orderId}/shipment/advance`，请求体 `{}`。买家或卖家把状态推进一步：`PICKED_UP` → `IN_TRANSIT` → `DELIVERED`。已经是 `DELIVERED`：409 `ORDER_STATUS_INVALID`。还没有配送记录：404。
+
+响应和订单详情里的 `shipment`：
+
+```json
+{
+  "trackingNo": "S202612091030001234",
+  "status": "IN_TRANSIT",
+  "simulated": true,
+  "disclaimer": "这不是真实快递单，仅用于课堂演示",
+  "createdAt": "2026-12-09T10:30:00+08:00",
+  "updatedAt": "2026-12-09T10:31:00+08:00"
+}
+```
+
+没有配送时订单详情的 `shipment` 为 null。`trackingNo` 以 `S` 开头，由本系统生成。不调用快递公司，不产生真实运单，不改变订单状态，签收后仍要双方确认面交才完成。待面交且还没有配送记录时，`allowedActions` 增加 `START_SHIPMENT`；已有记录且未签收时增加 `ADVANCE_SHIPMENT`。
+
 ## 变更记录
 
 | 版本 | 日期 | 说明 |
@@ -702,3 +800,4 @@ Redis 键都加 `campus:`：`lock:goods:{id}` 5 秒；`idem:{userId}:{key}` 10 �
 | v1.9 | 2026-12-07 | 发布页展示「教材书籍」。选中后进入成色评估，不再从发布表单里藏掉这个分类 |
 | v1.10 | 2026-12-07 | 图片上传上限从 5 MB 改为 20 MB |
 | v1.11 | 2026-12-07 | 纸质书 ISBN 改为可选。填写时仍须是 10 位或 13 位数字 |
+| v1.12 | 2026-12-09 | 补白名单导入、发布前禁售拦截、模拟发票和模拟配送。名单为空时不拦截。发票和配送都不连接真实机构 |

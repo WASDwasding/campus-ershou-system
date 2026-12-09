@@ -58,7 +58,7 @@ Page({
     api.updateProfile(body).then((user) => {
       session.setSession(session.token(), user || Object.assign({}, session.user(), body))
       wx.showToast({ title: '已保存', icon: 'success' })
-      if (this.from === 'login') wx.switchTab({ url: '/pages/index/index' })
+      if (this.from === 'login') wx.reLaunch({ url: '/pages/course/course' })
       else wx.navigateBack()
     }).catch(showError)
   }
