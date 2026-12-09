@@ -55,7 +55,7 @@
         <image class="ai-ico" src="/images/icons/ai-sparkle.png" mode="aspectFit" />
         <text>生成草稿</text>
       </view>
-      <view class="hint draft-hint">草稿只填进还空着的项。失败时已填内容保留，仍可手填发布。</view>
+      <view class="hint draft-hint">空着的项会填上。再生成一次，会换掉上次草稿留下、你还没改过的内容。手改过的会保留。</view>
     </view>
 
     <!-- 卡片二：商品信息 -->
