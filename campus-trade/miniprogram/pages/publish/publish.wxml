@@ -77,7 +77,7 @@
       <input class="inp" type="digit" value="{{form.originalYuan}}" bindinput="setF" data-k="originalYuan" />
 
       <view class="label">分类</view>
-      <view class="hint" wx:if="{{!goodsId}}">选「教材书籍」后要按封面、书脊、内页评估成色，再发布。</view>
+      <view class="hint" wx:if="{{!goodsId && courseMode === 'course2'}}">按封面、书脊、内页评估成色后再发布。教材还要版权页。</view>
       <picker range="{{categoryNames}}" bindchange="onCat">
         <view class="inp pick-row">
           <text class="pick-val">{{categoryNames[catIndex] || '请选择'}}</text>

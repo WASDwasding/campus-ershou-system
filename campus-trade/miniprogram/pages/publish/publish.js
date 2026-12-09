@@ -1,5 +1,6 @@
 const api = require('../../utils/api')
 const session = require('../../utils/session')
+const course = require('../../utils/course')
 const { showError } = require('../../utils/request')
 const { yuanToFen, fenToYuan, chars, hasContact, imageUrl } = require('../../utils/format')
 
@@ -50,16 +51,23 @@ Page({
     bookSlots: emptySlots(),
     assessmentId: '',
     assessmentStatus: '',
-    assessmentHint: ''
+    assessmentHint: '',
+    courseMode: ''
   },
   onLoad() {},
   onHide() {
     if (this._picking) this._pickerHid = true
   },
   onShow() {
-    if (!session.token()) {
-      wx.reLaunch({ url: '/pages/login/login' })
-      return
+    if (!course.ensure()) return
+    const mode = course.get()
+    const switched = this._course && this._course !== mode
+    this._course = mode
+    this.setData({ courseMode: mode })
+    if (switched) {
+      this.editId = ''
+      this._catChosen = false
+      this.setData({ goodsId: '', catIndex: 0, images: [], form: emptyForm(), bookFlow: mode === 'course2' })
     }
     // 选图会让页面 onHide/onShow 一次，这不是重新进入发布页
     if (this._pickerHid) {
@@ -82,16 +90,14 @@ Page({
   prepare() {
     Promise.all([api.ensureMeta(), api.categories(), api.buildings({ meetupOnly: true })])
       .then(([meta, cats, buildings]) => {
-        const categories = Array.isArray(cats) ? cats : (cats && cats.list) || []
+        const allCategories = Array.isArray(cats) ? cats : (cats && cats.list) || []
+        const categories = allCategories.filter((item) => course.allows(item))
         const meetups = Array.isArray(buildings) ? buildings : (buildings && buildings.list) || []
         const conditions = (meta.enums && meta.enums.goodsCondition) || []
         const bookKinds = (meta.enums && meta.enums.bookKind) || []
         const bookGrades = (meta.enums && meta.enums.bookGrade) || []
         let catIndex = this.data.catIndex
-        if (!this.editId && !this._catChosen) {
-          const ordinary = categories.findIndex((c) => !c.book)
-          catIndex = ordinary >= 0 ? ordinary : 0
-        }
+        if (!this.editId && !this._catChosen) catIndex = 0
         const category = categories[catIndex]
         this.setData({
           categories,
@@ -115,6 +121,12 @@ Page({
   },
   fill(id) {
     api.goodsDetail(id).then((g) => {
+      if (!course.allows(g)) {
+        this.editId = ''
+        this.setData({ goodsId: '' })
+        wx.showToast({ title: course.get() === 'course2' ? '这不是纸质书' : '教材请到课程2里改', icon: 'none' })
+        return
+      }
       const images = (g.images || []).map((img) => ({
         fileId: img.fileId || img.id,
         url: imageUrl(img)

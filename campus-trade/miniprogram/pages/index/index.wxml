@@ -4,14 +4,14 @@
       <image class="brand-logo" src="/images/brand-mark.png" mode="aspectFit" />
       <view class="brand-text">
         <view class="brand-name">校园二手</view>
-        <view class="brand-sub">同学之间，当面交易</view>
+        <view class="brand-sub">{{courseLabel || '同学之间，当面交易'}}</view>
       </view>
     </view>
   </view>
 
   <view class="search" style="top: {{statusBarHeight}}px;" bindtap="goSearch">
     <image class="search-ico" src="/images/icons/search.png" mode="aspectFit" />
-    <text class="ph">搜索教材、数码、日用</text>
+    <text class="ph">{{searchHint}}</text>
   </view>
 
   <view class="cat-grid {{categoryId ? 'cat-grid-filtering' : ''}}">

@@ -1,16 +1,19 @@
 const api = require('../../utils/api')
 const session = require('../../utils/session')
+const course = require('../../utils/course')
 const socket = require('../../utils/socket')
 const { showError } = require('../../utils/request')
 const { labelOf } = require('../../utils/format')
 
 Page({
-  data: { user: null, stats: {} },
+  data: { user: null, stats: {}, courseMode: '', courseLabel: '' },
   onShow() {
-    if (!session.token()) {
-      wx.reLaunch({ url: '/pages/login/login' })
-      return
-    }
+    if (!course.ensure()) return
+    const mode = course.get()
+    this.setData({
+      courseMode: mode,
+      courseLabel: mode === 'course2' ? '课程2 · 纸质书' : '课程1 · 闲置交易'
+    })
     api.ensureMeta().catch(() => {})
     api.me().then((user) => {
       session.setSession(session.token(), user)
@@ -41,6 +44,9 @@ Page({
     }).catch(showError)
   },
   go(e) { wx.navigateTo({ url: e.currentTarget.dataset.url }) },
+  switchCourse() {
+    wx.reLaunch({ url: '/pages/course/course' })
+  },
   onAvatarErr() {
     if (this.data.user && this.data.user.avatarUrl) {
       this.setData({ 'user.avatarUrl': '' })

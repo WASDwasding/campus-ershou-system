@@ -38,7 +38,7 @@
         </view>
         <text class="arr">›</text>
       </view>
-      <view class="mi" hover-class="mi-press" hover-start-time="0" hover-stay-time="70" bindtap="go" data-url="/pages/reports/reports">
+      <view class="mi" wx:if="{{courseMode !== 'course2'}}" hover-class="mi-press" hover-start-time="0" hover-stay-time="70" bindtap="go" data-url="/pages/reports/reports">
         <view class="mi-left">
           <image class="mi-ico" src="/images/menu/reports.png" mode="aspectFit" />
           <text class="mi-label">我的举报</text>
@@ -49,6 +49,16 @@
 
     <view class="card menu">
       <view class="menu-hd">账号</view>
+      <view class="mi" hover-class="mi-press" hover-start-time="0" hover-stay-time="70" bindtap="switchCourse">
+        <view class="mi-left">
+          <image class="mi-ico" src="/images/menu/settings.png" mode="aspectFit" />
+          <text class="mi-label">{{courseLabel}}</text>
+        </view>
+        <view class="mi-right">
+          <text class="mi-sub">换一门</text>
+          <text class="arr">›</text>
+        </view>
+      </view>
       <view class="mi" hover-class="mi-press" hover-start-time="0" hover-stay-time="70" bindtap="go" data-url="/pages/verify/verify">
         <view class="mi-left">
           <image class="mi-ico" src="/images/menu/verify.png" mode="aspectFit" />

@@ -1,4 +1,5 @@
 const api = require('../../utils/api')
+const course = require('../../utils/course')
 const { showError } = require('../../utils/request')
 const { unwrapList, formatTime } = require('../../utils/format')
 
@@ -8,6 +9,7 @@ Page({
     this._seq = 0
   },
   onShow() {
+    if (!course.ensure()) return
     getApp().refreshBadges()
     this.load()
   },

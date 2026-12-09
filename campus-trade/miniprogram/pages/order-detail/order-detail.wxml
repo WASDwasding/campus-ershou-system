@@ -14,9 +14,12 @@
       <view class="m" wx:if="{{order.handoverText}}">{{order.handoverText}}</view>
       <view class="m" wx:if="{{order.disputeText}}">{{order.disputeText}}</view>
     </view>
-    <view class="hint stage-hint" wx:if="{{order.status === 'PENDING_PAY'}}">支付完成并进入待面交后才能聊天</view>
-    <view class="hint stage-hint" wx:elif="{{order.status === 'PAID' || order.status === 'DISPUTED'}}">面交时间和校内地点在本单聊天里约定。已支付后不能取消。</view>
-    <view class="hint stage-hint" wx:elif="{{order.status === 'COMPLETED' || order.status === 'CANCELLED'}}">订单已结束，只能查看聊天记录，不能再发消息。</view>
+    <block wx:if="{{courseMode !== 'course2'}}">
+      <view class="hint stage-hint" wx:if="{{order.status === 'PENDING_PAY'}}">支付完成并进入待面交后才能聊天</view>
+      <view class="hint stage-hint" wx:elif="{{order.status === 'PAID' || order.status === 'DISPUTED'}}">面交时间和校内地点在本单聊天里约定。已支付后不能取消。</view>
+      <view class="hint stage-hint" wx:elif="{{order.status === 'COMPLETED' || order.status === 'CANCELLED'}}">订单已结束，只能查看聊天记录，不能再发消息。</view>
+    </block>
+    <view class="hint stage-hint" wx:elif="{{order.status === 'PAID'}}">见面核对之后，双方都确认，订单才完成。</view>
   </view>
 
   <view class="actions">
@@ -31,21 +34,21 @@
     </view>
 
     <!-- 次按钮：聊天、撤回申诉 -->
-    <view class="btn btn-ghost" wx:if="{{order.status === 'PAID' || order.status === 'DISPUTED'}}" bindtap="openChat">
+    <view class="btn btn-ghost" wx:if="{{courseMode !== 'course2' && (order.status === 'PAID' || order.status === 'DISPUTED')}}" bindtap="openChat">
       <image class="btn-ico" src="/images/btns/chat-order.png" mode="aspectFit" />
       <text>本单聊天</text>
     </view>
-    <view class="btn btn-ghost" wx:if="{{order.status === 'COMPLETED' || order.status === 'CANCELLED'}}" bindtap="openChat">
+    <view class="btn btn-ghost" wx:if="{{courseMode !== 'course2' && (order.status === 'COMPLETED' || order.status === 'CANCELLED')}}" bindtap="openChat">
       <image class="btn-ico" src="/images/btns/chat-order.png" mode="aspectFit" />
       <text>查看聊天记录</text>
     </view>
-    <view class="btn btn-ghost" wx:if="{{can.WITHDRAW_DISPUTE}}" bindtap="withdraw">
+    <view class="btn btn-ghost" wx:if="{{courseMode !== 'course2' && can.WITHDRAW_DISPUTE}}" bindtap="withdraw">
       <image class="btn-ico" src="/images/btns/retry-undo.png" mode="aspectFit" />
       <text>撤回申诉</text>
     </view>
 
     <!-- 柔樱警示立体按钮：申诉、取消订单 -->
-    <view class="btn btn-warn" wx:if="{{can.OPEN_DISPUTE}}" bindtap="openDispute">
+    <view class="btn btn-warn" wx:if="{{courseMode !== 'course2' && can.OPEN_DISPUTE}}" bindtap="openDispute">
       <image class="btn-ico" src="/images/btns/warn-action.png" mode="aspectFit" />
       <text>申诉</text>
     </view>

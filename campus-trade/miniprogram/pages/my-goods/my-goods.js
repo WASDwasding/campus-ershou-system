@@ -1,5 +1,6 @@
 const api = require('../../utils/api')
 const session = require('../../utils/session')
+const course = require('../../utils/course')
 const { showError } = require('../../utils/request')
 const { unwrapList, presentGoods } = require('../../utils/format')
 
@@ -23,6 +24,7 @@ Page({
     this._seq = 0
   },
   onShow() {
+    if (!course.ensure()) return
     this.load()
   },
   setStatus(e) {
@@ -38,7 +40,7 @@ Page({
       const seen = {}
       const list = []
       unwrapList(data).list.forEach((g) => {
-        if (!g || seen[g.id]) return
+        if (!g || seen[g.id] || !course.allows(g)) return
         seen[g.id] = true
         list.push(presentGoods(g))
       })

@@ -1,4 +1,5 @@
 const api = require('../../utils/api')
+const course = require('../../utils/course')
 const { showError } = require('../../utils/request')
 const { presentGoods, unwrapList, yuanToFen, chars } = require('../../utils/format')
 
@@ -19,6 +20,7 @@ Page({
     this._seq = 0
   },
   onShow() {
+    if (!course.ensure()) return
     if (this.data.meetups.length || this._meetupLoading) return
     this._meetupLoading = true
     api.buildings({ meetupOnly: true }).then((data) => {
@@ -55,15 +57,23 @@ Page({
     }
     const meetup = this.data.meetupIndex > 0 ? this.data.meetups[this.data.meetupIndex - 1] : null
     if (meetup) q.meetupBuildingId = meetup.id
+    const booksOnly = course.get() === 'course2'
+    const ready = booksOnly
+      ? api.categories().then((data) => {
+          const list = Array.isArray(data) ? data : (data && data.list) || []
+          const books = list.filter((item) => item && (item.book || item.icon === 'books'))
+          if (books.length === 1) q.categoryId = books[0].id
+        }).catch(() => {})
+      : Promise.resolve()
     this._seq += 1
     const seq = this._seq
     this.setData({ loading: true, error: '' })
-    Promise.all([api.ensureMeta(), api.goods(q)])
+    ready.then(() => Promise.all([api.ensureMeta(), api.goods(q)]))
       .then(([, data]) => {
         if (seq !== this._seq) return
         const seen = {}
         const list = unwrapList(data).list.filter((g) => {
-          if (!g || seen[g.id]) return false
+          if (!g || seen[g.id] || !course.allows(g)) return false
           seen[g.id] = true
           return true
         })

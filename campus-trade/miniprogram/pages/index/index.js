@@ -1,5 +1,5 @@
 const api = require('../../utils/api')
-const session = require('../../utils/session')
+const course = require('../../utils/course')
 const { showError } = require('../../utils/request')
 const { presentGoods, unwrapList } = require('../../utils/format')
 
@@ -24,6 +24,8 @@ Page({
       { id: 'price_asc', name: '价格从低到高' }
     ],
     list: [],
+    courseLabel: '',
+    searchHint: '搜索教材、数码、日用',
     page: 1,
     hasMore: true,
     loading: false,
@@ -35,12 +37,17 @@ Page({
     this.measureNav()
   },
   onShow() {
-    if (!session.token()) {
-      wx.reLaunch({ url: '/pages/login/login' })
-      return
-    }
+    if (!course.ensure()) return
+    const mode = course.get()
+    const switched = this._mode && this._mode !== mode
+    this._mode = mode
+    this.setData({
+      courseLabel: mode === 'course2' ? '纸质书' : '闲置交易',
+      searchHint: mode === 'course2' ? '搜索书名' : '搜索闲置'
+    })
     getApp().refreshBadges()
-    if (!this.data.categories.length) this.loadCategories()
+    if (switched) this.setData({ categories: [], categoryId: 0 })
+    if (switched || !this.data.categories.length) this.loadCategories()
     if (this._shown) wx.pageScrollTo({ scrollTop: 0, duration: 0 })
     this._shown = true
     this.reload()
@@ -79,7 +86,9 @@ Page({
       .categories()
       .then((data) => {
         const list = Array.isArray(data) ? data : (data && data.list) || []
-        this.setData({ categories: list.map(decorateCategory) })
+        const categories = list.map(decorateCategory).filter((item) => course.allows(item))
+        const categoryId = categories.some((item) => item.id === this.data.categoryId) ? this.data.categoryId : 0
+        this.setData({ categories, categoryId })
       })
       .catch(showError)
       .finally(() => {
@@ -89,6 +98,7 @@ Page({
   query(page) {
     const q = { page: page, size: 20, sort: this.data.sort }
     if (this.data.categoryId) q.categoryId = this.data.categoryId
+    else if (course.get() === 'course2' && this.data.categories.length === 1) q.categoryId = this.data.categories[0].id
     return q
   },
   reload() {
@@ -121,10 +131,11 @@ Page({
         })
         const rows = []
         box.list.forEach((g) => {
-          if (!g || seen[g.id]) return
+          if (!g || seen[g.id] || !course.allows(g)) return
           seen[g.id] = true
           rows.push(presentGoods(g))
         })
+        if (!rows.length && box.hasMore && page < 8) return this.fetch(page + 1, replace)
         this._loading = false
         this.setData({
           list: base.concat(rows),

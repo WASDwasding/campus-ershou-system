@@ -1,5 +1,5 @@
 const api = require('../../utils/api')
-const session = require('../../utils/session')
+const course = require('../../utils/course')
 const { showError } = require('../../utils/request')
 const { unwrapList, fenToYuan, labelOf, imageUrl, thumbFrom } = require('../../utils/format')
 
@@ -23,10 +23,7 @@ Page({
     this._seq = 0
   },
   onShow() {
-    if (!session.token()) {
-      wx.reLaunch({ url: '/pages/login/login' })
-      return
-    }
+    if (!course.ensure()) return
     this.load()
   },
   setRole(e) {

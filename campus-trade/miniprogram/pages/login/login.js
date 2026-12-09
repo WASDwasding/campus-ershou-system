@@ -1,5 +1,6 @@
 const api = require('../../utils/api')
 const session = require('../../utils/session')
+const course = require('../../utils/course')
 const { showError } = require('../../utils/request')
 const socket = require('../../utils/socket')
 
@@ -24,7 +25,8 @@ Page({
   },
   onLoad() {
     if (session.token()) {
-      wx.switchTab({ url: '/pages/index/index' })
+      if (course.get()) wx.switchTab({ url: '/pages/index/index' })
+      else wx.reLaunch({ url: '/pages/course/course' })
       return
     }
     api
@@ -181,7 +183,7 @@ Page({
       wx.redirectTo({ url: '/pages/settings/settings?from=login' })
       return
     }
-    wx.switchTab({ url: '/pages/index/index' })
+    wx.reLaunch({ url: '/pages/course/course' })
   },
   startCooldown(seconds) {
     this.clearCooldown()
