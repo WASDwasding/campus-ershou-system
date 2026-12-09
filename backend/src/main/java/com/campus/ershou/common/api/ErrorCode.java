@@ -56,6 +56,9 @@ public enum ErrorCode {
     BOOK_ASSESSMENT_PENDING(HttpStatus.CONFLICT, "成色评估尚未完成"),
     BOOK_ASSESSMENT_USED(HttpStatus.CONFLICT, "这次评估已经用于发布"),
     BOOK_DISPUTE_WINDOW(HttpStatus.CONFLICT, "已超过成色异议期限"),
+    NOT_ON_WHITELIST(HttpStatus.FORBIDDEN, "学号不在校园白名单内"),
+    LEFT_CAMPUS(HttpStatus.FORBIDDEN, "已离校，不能发布或下单"),
+    PROHIBITED_CONTENT(HttpStatus.BAD_REQUEST, "内容包含禁售信息"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "服务器错误"),
     UPSTREAM_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "上游服务不可用");
 

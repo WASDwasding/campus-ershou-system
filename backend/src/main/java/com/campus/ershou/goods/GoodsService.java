@@ -1,5 +1,6 @@
 package com.campus.ershou.goods;
 
+import com.campus.ershou.auth.WhitelistService;
 import com.campus.ershou.book.BookCatalog;
 import com.campus.ershou.book.BookGrade;
 import com.campus.ershou.book.BookListing;
@@ -13,6 +14,7 @@ import com.campus.ershou.common.campus.CategoryView;
 import com.campus.ershou.common.file.FileService;
 import com.campus.ershou.common.file.FileUrls;
 import com.campus.ershou.common.util.ContactInfo;
+import com.campus.ershou.common.util.ProhibitedText;
 import com.campus.ershou.common.util.RedisKeys;
 import com.campus.ershou.goods.dto.GoodsWriteRequest;
 import com.campus.ershou.order.OrderRecord;
@@ -60,6 +62,7 @@ public class GoodsService {
     private final StringRedisTemplate redis;
     private final OrderService orderService;
     private final BookCatalog bookCatalog;
+    private final WhitelistService whitelistService;
 
     public GoodsService(
             GoodsMapper goodsMapper,
@@ -71,7 +74,8 @@ public class GoodsService {
             FileUrls fileUrls,
             StringRedisTemplate redis,
             OrderService orderService,
-            BookCatalog bookCatalog
+            BookCatalog bookCatalog,
+            WhitelistService whitelistService
     ) {
         this.goodsMapper = goodsMapper;
         this.categoryMapper = categoryMapper;
@@ -83,6 +87,7 @@ public class GoodsService {
         this.redis = redis;
         this.orderService = orderService;
         this.bookCatalog = bookCatalog;
+        this.whitelistService = whitelistService;
     }
 
     public Map<String, Object> list(long viewerId, GoodsListQuery query) {
@@ -141,6 +146,7 @@ public class GoodsService {
         if (seller.isPublishBanned()) {
             throw ApiException.of(ErrorCode.PUBLISH_BANNED);
         }
+        whitelistService.requireTrading(sellerId);
         CheckedGoods checked = check(sellerId, request);
         if (booksCategory(checked.categoryId())) {
             throw booksCategoryError();
@@ -160,6 +166,7 @@ public class GoodsService {
     @Transactional
     public Map<String, Object> update(long sellerId, long goodsId, GoodsWriteRequest request) {
         UserEntity seller = requireVerified(sellerId);
+        whitelistService.requireTrading(sellerId);
         GoodsRow existing = requireSellerGoods(sellerId, goodsId);
         if (bookCatalog.hasListing(goodsId)) {
             throw ApiException.of(ErrorCode.GOODS_NOT_EDITABLE, "纸质书成色和照片不能用普通编辑改");
@@ -191,6 +198,7 @@ public class GoodsService {
             if (seller.isPublishBanned()) {
                 throw ApiException.of(ErrorCode.PUBLISH_BANNED);
             }
+            whitelistService.requireTrading(sellerId);
         } else {
             userService.requireUser(sellerId);
         }
@@ -348,6 +356,13 @@ public class GoodsService {
         }
     }
 
+    private static void rejectProhibited(String text, String field) {
+        if (ProhibitedText.contains(text)) {
+            throw ApiException.of(ErrorCode.PROHIBITED_CONTENT, Map.of(
+                    "fieldErrors", List.of(new FieldErrorItem(field, "内容包含禁售信息"))));
+        }
+    }
+
     private CheckedGoods check(long sellerId, GoodsWriteRequest request) {
         List<String> aliases = normalizeAliases(request.aliases());
         if (ContactInfo.contains(request.title())
@@ -355,6 +370,12 @@ public class GoodsService {
                 || ContactInfo.contains(request.tradeNote())
                 || aliases.stream().anyMatch(ContactInfo::contains)) {
             throw ApiException.of(ErrorCode.CONTACT_INFO_NOT_ALLOWED);
+        }
+        rejectProhibited(request.title(), "title");
+        rejectProhibited(request.description(), "description");
+        rejectProhibited(request.tradeNote(), "tradeNote");
+        for (String alias : aliases) {
+            rejectProhibited(alias, "aliases");
         }
         String description = request.description() == null ? "" : request.description();
         int descriptionLength = description.codePointCount(0, description.length());

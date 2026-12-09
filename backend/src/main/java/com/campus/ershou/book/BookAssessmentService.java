@@ -1,5 +1,6 @@
 package com.campus.ershou.book;
 
+import com.campus.ershou.auth.WhitelistService;
 import com.campus.ershou.book.dto.BookPhotoRequest;
 import com.campus.ershou.book.dto.CreateAssessmentRequest;
 import com.campus.ershou.book.dto.InspectBookRequest;
@@ -10,6 +11,7 @@ import com.campus.ershou.common.api.Paging;
 import com.campus.ershou.common.file.FileService;
 import com.campus.ershou.common.file.FileUrls;
 import com.campus.ershou.common.util.ContactInfo;
+import com.campus.ershou.common.util.ProhibitedText;
 import com.campus.ershou.common.util.RedisKeys;
 import com.campus.ershou.common.util.Times;
 import com.campus.ershou.user.UserService;
@@ -46,6 +48,7 @@ public class BookAssessmentService {
     private final StringRedisTemplate redis;
     private final TaskExecutor executor;
     private final TransactionTemplate transactions;
+    private final WhitelistService whitelistService;
 
     public BookAssessmentService(
             BookMapper bookMapper,
@@ -55,7 +58,8 @@ public class BookAssessmentService {
             FileUrls fileUrls,
             StringRedisTemplate redis,
             @Qualifier("bookAssessmentExecutor") TaskExecutor executor,
-            PlatformTransactionManager transactionManager
+            PlatformTransactionManager transactionManager,
+            WhitelistService whitelistService
     ) {
         this.bookMapper = bookMapper;
         this.worker = worker;
@@ -65,12 +69,14 @@ public class BookAssessmentService {
         this.redis = redis;
         this.executor = executor;
         this.transactions = new TransactionTemplate(transactionManager);
+        this.whitelistService = whitelistService;
     }
 
     public Map<String, Object> create(long sellerId, CreateAssessmentRequest request) {
         if (!"VERIFIED".equals(userService.requireUser(sellerId).getVerifyStatus())) {
             throw ApiException.of(ErrorCode.NOT_VERIFIED);
         }
+        whitelistService.requireTrading(sellerId);
         if (!BookGrade.KINDS.contains(request.bookKind())) {
             throw ApiException.validation(List.of(new FieldErrorItem("bookKind", "书类不合法")));
         }
@@ -79,6 +85,10 @@ public class BookAssessmentService {
         }
         if (ContactInfo.contains(request.title())) {
             throw ApiException.of(ErrorCode.CONTACT_INFO_NOT_ALLOWED);
+        }
+        if (ProhibitedText.contains(request.title())) {
+            throw ApiException.of(ErrorCode.PROHIBITED_CONTENT, Map.of(
+                    "fieldErrors", List.of(new FieldErrorItem("title", "内容包含禁售信息"))));
         }
         List<BookPhotoRequest> photos = ordered(request.photos(), request.bookKind(), sellerId);
         for (BookPhotoRequest photo : photos) {

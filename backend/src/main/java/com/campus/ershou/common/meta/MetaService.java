@@ -119,6 +119,19 @@ public class MetaService {
                 item("MISMATCH", "不符"),
                 item("INSUFFICIENT", "证据不足")
         ));
+        enums.put("whitelistStatus", List.of(
+                item("ACTIVE", "在校"),
+                item("LEFT", "已离校")
+        ));
+        enums.put("invoiceStatus", List.of(
+                item("ISSUED", "已开具"),
+                item("VOID", "已作废")
+        ));
+        enums.put("shipmentStatus", List.of(
+                item("PICKED_UP", "已揽收"),
+                item("IN_TRANSIT", "运输中"),
+                item("DELIVERED", "已签收")
+        ));
 
         Map<String, Object> limits = new LinkedHashMap<>();
         limits.put("payTimeoutMinutes", 15);
