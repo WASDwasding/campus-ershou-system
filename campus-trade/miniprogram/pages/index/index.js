@@ -43,7 +43,7 @@ Page({
     this._mode = mode
     this.setData({
       courseLabel: mode === 'course2' ? '纸质书' : '闲置交易',
-      searchHint: mode === 'course2' ? '搜索书名' : '搜索闲置'
+      searchHint: mode === 'course2' ? '搜索书名' : '搜索教材、数码、日用'
     })
     getApp().refreshBadges()
     if (switched) this.setData({ categories: [], categoryId: 0 })

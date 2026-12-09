@@ -4,11 +4,11 @@
 
 当前进度：接口约定见 [docs/engineering/base-API.md](./docs/engineering/base-API.md) v1.6.1。前后端按这份约定改。学号注册登录已经在代码里；微信登录还没做。仓库里的其余交易流程和 `https://simpleyi.site` 仍是旧实现，线上实际进程见 [docs/engineering/STATUE.md](./docs/engineering/STATUE.md)。表结构在 [sql/](./sql/)，现有库还没有微信 openid。
 
-本期范围：学号注册登录和微信登录、校园认证、发布与浏览、建议价、下单、沙箱支付、订单内聊天、面交、申诉、通知、商品举报。商品到举报的规则以说明书 V1.6 为准，登录以接口约定为准。AI 只做商品草稿和建议价，建议价不进订单。纸质书成色只在课程2入口里出现。
+本期范围：学号注册登录和微信登录、校园认证、发布与浏览、建议价、下单、沙箱支付、订单内聊天、面交、申诉、通知、商品举报。商品到举报的规则以说明书 V1.6 为准，登录以接口约定为准。AI 只做商品草稿和建议价，建议价不进订单。纸质书在课程1里也能发布和浏览。课程2只保留纸质书。
 
 环境说明见 [docs/engineering/SETUP.md](./docs/engineering/SETUP.md)。  
 小程序默认请求 `https://simpleyi.site`。服务器健康检查：<https://simpleyi.site/api/health>  
-小程序：用微信开发者工具打开 `campus-trade/miniprogram`。登录后先选课程。课程1是闲置交易，不出现教材成色；课程2只看纸质书，订单里不放聊天和申诉。这个选择记在手机上，不改接口。请求的仍是 `https://simpleyi.site`。
+小程序：用微信开发者工具打开 `campus-trade/miniprogram`。登录后先选课程。课程1包含全部商品，书籍也在里面；课程2只看纸质书，订单里不放聊天和申诉。这个选择记在手机上，不改接口。请求的仍是 `https://simpleyi.site`。
 
 前端只跑小程序，连服务器上的后端。后端在本机把接口测通后，由一个人把 jar 部署到服务器并重启，不要把没测完的包传上去。
 

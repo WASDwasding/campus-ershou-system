@@ -36,7 +36,7 @@ Page({
         if (seq !== this._seq) return
         if (!course.allows(g)) {
           wx.showToast({
-            title: course.get() === 'course2' ? '课程2只看纸质书' : '教材请到课程2里看',
+            title: '课程2只看纸质书',
             icon: 'none'
           })
           setTimeout(() => {

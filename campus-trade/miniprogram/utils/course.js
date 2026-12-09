@@ -21,8 +21,8 @@ function isBook(item) {
 }
 
 function allows(item) {
-  const book = isBook(item)
-  return get() === 'course2' ? book : !book
+  if (get() !== 'course2') return true
+  return isBook(item)
 }
 
 function ensure() {

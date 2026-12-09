@@ -124,7 +124,7 @@ Page({
       if (!course.allows(g)) {
         this.editId = ''
         this.setData({ goodsId: '' })
-        wx.showToast({ title: course.get() === 'course2' ? '这不是纸质书' : '教材请到课程2里改', icon: 'none' })
+        wx.showToast({ title: '课程2只能改纸质书', icon: 'none' })
         return
       }
       const images = (g.images || []).map((img) => ({
