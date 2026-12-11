@@ -13,7 +13,8 @@
     <view class="title">{{item.title}}</view>
     <view class="meta-row">
       <text class="meetup">{{item.meetupName || ''}}</text>
-      <text class="cond" wx:if="{{item.conditionLabel}}">{{item.conditionLabel}}</text>
+      <text class="cond" wx:if="{{item.bookGradeLabel}}">{{item.bookGrade}} {{item.bookGradeLabel}}</text>
+      <text class="cond" wx:elif="{{item.conditionLabel}}">{{item.conditionLabel}}</text>
     </view>
     <view class="foot">
       <text class="price">¥{{item.priceText}}</text>

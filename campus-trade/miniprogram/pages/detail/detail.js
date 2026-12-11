@@ -17,7 +17,7 @@ function buyBlockReason(item) {
 }
 
 Page({
-  data: { item: {}, quote: null, blockReason: '', error: '', courseMode: '' },
+  data: { item: {}, quote: null, blockReason: '', canManagePhotos: false, error: '', courseMode: '' },
   onLoad(q) {
     this.id = q.id
     this._seq = 0
@@ -48,13 +48,45 @@ Page({
         const item = presentGoods(g)
         if (!item.viewer) item.viewer = {}
         if (!item.seller) item.seller = {}
-        this.setData({ item, blockReason: buyBlockReason(item) })
+        const mine = !!(item.viewer && item.viewer.isMine)
+        const editable = item.status === 'ON_SALE' || item.status === 'OFF_SHELF'
+        this.setData({
+          item,
+          blockReason: buyBlockReason(item),
+          canManagePhotos: !!(mine && item.book && editable && item.photos && item.photos.length)
+        })
       })
       .catch((err) => {
         if (seq !== this._seq) return
         this.setData({ error: (err && err.message) || '加载失败' })
         showError(err)
       })
+  },
+  delPhoto(e) {
+    const fileId = e.currentTarget.dataset.id
+    const role = e.currentTarget.dataset.role
+    const item = this.data.item || {}
+    const photos = item.photos || []
+    if (!fileId || photos.length <= 1) {
+      wx.showToast({ title: '至少留一张照片', icon: 'none' })
+      return
+    }
+    const textbook = item.book && item.book.bookKind === 'TEXTBOOK'
+    const required = role === 'COVER' || role === 'SPINE' || role === 'INNER' || (role === 'COPYRIGHT' && textbook)
+    wx.showModal({
+      title: '删除这张照片？',
+      content: required && item.status === 'ON_SALE'
+        ? '这是发布必需的角度。删掉后商品会改为已下架，补齐之前不能再上架。已有成交快照的书不能删照片。'
+        : '已有成交快照的书不能删照片。至少留一张。',
+      success: (r) => {
+        if (!r.confirm) return
+        api.deleteBookImage(item.id, fileId).then((g) => {
+          const off = g && g.status === 'OFF_SHELF' && item.status === 'ON_SALE'
+          wx.showToast({ title: off ? '照片不齐，已下架' : '已删除', icon: off ? 'none' : 'success' })
+          this.load()
+        }).catch(showError)
+      }
+    })
   },
   preview(e) {
     wx.previewImage({ current: e.currentTarget.dataset.src, urls: this.data.item.imageUrls })

@@ -16,6 +16,16 @@
       </view>
     </picker>
   </view>
+  <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="grade-tabs">
+    <view class="chip {{bookGrade ? '' : 'chip-on'}}" bindtap="setGrade" data-id="ALL">全部档位</view>
+    <view
+      class="chip {{bookGrade === item.value ? 'chip-on' : ''}}"
+      wx:for="{{bookGrades}}"
+      wx:key="value"
+      bindtap="setGrade"
+      data-id="{{item.value}}"
+    >{{item.value}} {{item.label}}</view>
+  </scroll-view>
   <view class="card item" wx:for="{{list}}" wx:key="id" bindtap="open" data-id="{{item.id}}">
     <view class="thumb-box">
       <image wx:if="{{item.coverThumbUrl || item.coverUrl}}" class="thumb" src="{{item.coverThumbUrl || item.coverUrl}}" mode="aspectFill" lazy-load />
@@ -25,7 +35,8 @@
       <view class="t">{{item.title}}</view>
       <view class="meta-row">
         <text class="m" wx:if="{{item.meetupName}}">{{item.meetupName}}</text>
-        <text class="tag" wx:if="{{item.conditionLabel}}">{{item.conditionLabel}}</text>
+        <text class="tag" wx:if="{{item.bookGradeLabel}}">{{item.bookGrade}} {{item.bookGradeLabel}}</text>
+        <text class="tag" wx:elif="{{item.conditionLabel}}">{{item.conditionLabel}}</text>
       </view>
       <view class="price-row">
         <text class="price">¥{{item.priceText}}</text>

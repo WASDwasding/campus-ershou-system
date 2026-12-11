@@ -65,6 +65,17 @@
     <image class="banner-art" src="/images/home-banner-art.png" mode="aspectFit" />
   </view>
 
+  <scroll-view wx:if="{{bookCategory}}" scroll-x enhanced show-scrollbar="{{false}}" class="grade-tabs">
+    <view class="chip {{bookGrade ? '' : 'chip-on'}}" bindtap="setGrade" data-id="ALL">全部档位</view>
+    <view
+      class="chip {{bookGrade === item.value ? 'chip-on' : ''}}"
+      wx:for="{{bookGrades}}"
+      wx:key="value"
+      bindtap="setGrade"
+      data-id="{{item.value}}"
+    >{{item.value}} {{item.label}}</view>
+  </scroll-view>
+
   <view class="sorts">
     <view
       class="sort {{sort === item.id ? 'sort-on' : ''}}"

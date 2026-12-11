@@ -1,0 +1,37 @@
+@import "../admin.wxss";
+
+.shot-wrap {
+  position: relative;
+  width: 200rpx;
+  height: 200rpx;
+}
+
+.shot {
+  width: 200rpx;
+  height: 200rpx;
+}
+
+.mark {
+  position: absolute;
+  border: 2rpx solid #c46b6b;
+  box-sizing: border-box;
+  border-radius: 4rpx;
+}
+
+.shot-role {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: var(--muted);
+  text-align: center;
+}
+
+.shot-col {
+  width: 200rpx;
+}
+
+.wait {
+  margin: 24rpx;
+  color: var(--muted);
+  font-size: 24rpx;
+}

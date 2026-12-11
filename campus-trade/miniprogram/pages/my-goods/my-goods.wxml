@@ -34,7 +34,8 @@
 
         <view class="gc-meta">
           <text class="gc-st {{item.status === 'ON_SALE' ? 'gc-st-sale' : (item.status === 'OFF_SHELF' || item.status === 'REMOVED' || item.status === 'SOLD' ? 'gc-st-muted' : 'gc-st-active')}}" wx:if="{{item.statusLabel}}">{{item.statusLabel}}</text>
-          <text class="tag" wx:if="{{item.conditionLabel}}">{{item.conditionLabel}}</text>
+          <text class="tag" wx:if="{{item.bookGradeLabel}}">{{item.bookGrade}} {{item.bookGradeLabel}}</text>
+          <text class="tag" wx:elif="{{item.conditionLabel}}">{{item.conditionLabel}}</text>
           <text class="gc-loc" wx:if="{{item.meetupName}}">{{item.meetupName}}</text>
         </view>
 
@@ -80,9 +81,10 @@
         hover-stay-time="80"
         catchtap="edit"
         data-id="{{item.id}}"
+        data-book="{{item.bookGrade ? '1' : ''}}"
       >
         <image class="op-ico" src="/images/btns/op-edit.png" mode="aspectFit" />
-        <text>编辑</text>
+        <text>{{item.bookGrade ? '照片' : '编辑'}}</text>
       </view>
       <view
         class="op-btn op-del"

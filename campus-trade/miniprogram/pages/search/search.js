@@ -11,6 +11,8 @@ Page({
     meetups: [],
     meetupNames: ['全部面交点'],
     meetupIndex: 0,
+    bookGrade: '',
+    bookGrades: [],
     list: [],
     searched: false,
     loading: false,
@@ -23,6 +25,9 @@ Page({
     if (!course.ensure()) return
     if (this.data.meetups.length || this._meetupLoading) return
     this._meetupLoading = true
+    api.ensureMeta().then((meta) => {
+      this.setData({ bookGrades: (meta && meta.enums && meta.enums.bookGrade) || [] })
+    }).catch(() => {})
     api.buildings({ meetupOnly: true }).then((data) => {
       const meetups = Array.isArray(data) ? data : (data && data.list) || []
       this.setData({
@@ -37,6 +42,14 @@ Page({
   onMin(e) { this.setData({ minYuan: e.detail.value }) },
   onMax(e) { this.setData({ maxYuan: e.detail.value }) },
   onMeetup(e) { this.setData({ meetupIndex: Number(e.detail.value) }) },
+  setGrade(e) {
+    const raw = e.currentTarget.dataset.id
+    const grade = !raw || raw === 'ALL' ? '' : raw
+    if (grade === this.data.bookGrade) return
+    this.setData({ bookGrade: grade }, () => {
+      if (this.data.searched) this.go()
+    })
+  },
   go() {
     const keyword = (this.data.keyword || '').trim()
     if (keyword && (chars(keyword) < 1 || chars(keyword) > 30)) {
@@ -57,6 +70,7 @@ Page({
     }
     const meetup = this.data.meetupIndex > 0 ? this.data.meetups[this.data.meetupIndex - 1] : null
     if (meetup) q.meetupBuildingId = meetup.id
+    if (this.data.bookGrade) q.bookGrade = this.data.bookGrade
     const booksOnly = course.get() === 'course2'
     const ready = booksOnly
       ? api.categories().then((data) => {

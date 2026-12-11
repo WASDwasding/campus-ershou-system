@@ -83,7 +83,7 @@ function raw(options) {
       method,
       data: options.data,
       header,
-      timeout: 20000,
+      timeout: options.timeout || 20000,
       success(res) {
         if (options.rawBody) {
           resolve(res)

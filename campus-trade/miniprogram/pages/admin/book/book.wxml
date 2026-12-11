@@ -1,0 +1,33 @@
+<view class="page" wx:if="{{item.assessmentId}}">
+  <view class="card box">
+    <view class="t">评估 {{item.assessmentId}} · {{item.statusLabel}}</view>
+    <view class="m">{{item.kindLabel}}{{item.title ? ' · ' + item.title : ''}}</view>
+    <view class="m" wx:if="{{item.gradeText}}">档位 {{item.gradeText}}</view>
+    <view class="m" wx:if="{{item.confidenceText}}">把握 {{item.confidenceText}}</view>
+    <view class="m">卖家 {{item.sellerId}}</view>
+    <view class="hint" wx:if="{{item.capReason}}">{{item.capReason}}</view>
+    <view class="hint" wx:if="{{item.hint}}">{{item.hint}}</view>
+    <view class="hint" wx:if="{{item.disclaimer}}">{{item.disclaimer}}</view>
+    <view class="hint" wx:if="{{item.defectText}}">瑕疵：{{item.defectText}}</view>
+    <view class="shots" wx:if="{{item.photos.length}}">
+      <view class="shot-col" wx:for="{{item.photos}}" wx:key="fileId">
+        <view class="shot-wrap">
+          <image class="shot" src="{{item.url}}" mode="aspectFill" data-src="{{item.url}}" bindtap="preview" />
+          <view class="mark" wx:for="{{item.marks}}" wx:for-item="mark" wx:for-index="mi" wx:key="mi" style="{{mark.style}}"></view>
+        </view>
+        <text class="shot-role">{{item.roleLabel}}</text>
+      </view>
+    </view>
+    <view class="m" wx:if="{{item.inspectNote}}">上次抽检：{{item.inspectNote}}</view>
+  </view>
+  <view class="card box" wx:if="{{item.canInspect}}">
+    <view class="label">抽检说明（2–100 字）</view>
+    <view class="hint">只记下谁看过、什么时候看的。不改档位，也不代替成色异议做终裁。造假仍走商品举报下架。</view>
+    <textarea class="area" maxlength="100" value="{{note}}" bindinput="onNote" />
+    <view class="btn btn-primary" bindtap="inspect">
+      <image class="btn-ico" src="/images/btns/pri-confirm.png" mode="aspectFit" />
+      <text>记录抽检</text>
+    </view>
+  </view>
+  <view class="wait" wx:elif="{{item.waiting}}">评估还在排队或识别中，结束后才能抽检。</view>
+</view>

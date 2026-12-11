@@ -105,6 +105,7 @@
             <text class="pick-arr">›</text>
           </view>
         </picker>
+        <view class="hint" wx:if="{{priceRangeText}}">{{priceRangeText}}</view>
       </block>
       <block wx:else>
         <view class="label">成色</view>

@@ -191,6 +191,20 @@ const api = {
   publishBook(body) {
     return raw({ url: '/api/books/goods', method: 'POST', data: body })
   },
+  bookPriceRange(body) {
+    return raw({ url: '/api/books/price-range', method: 'POST', data: body })
+  },
+  deleteBookImage(goodsId, fileId) {
+    return raw({ url: '/api/books/goods/' + goodsId + '/images/' + encodeURIComponent(fileId), method: 'DELETE' })
+  },
+  createBookDispute(orderId, body) {
+    return raw({
+      url: '/api/orders/' + orderId + '/book-disputes',
+      method: 'POST',
+      data: body,
+      timeout: 45000
+    })
+  },
   quote(goodsId) {
     return raw({ url: '/api/ai/quotes', method: 'POST', data: { goodsId: Number(goodsId) } })
   },
@@ -250,6 +264,20 @@ const api = {
   },
   handleReport(id, body) {
     return raw({ url: '/api/admin/reports/' + id + '/handle', method: 'POST', data: body, auth: 'admin' })
+  },
+  adminBookAssessments(query) {
+    return raw({ url: '/api/admin/book-assessments', data: query || {}, auth: 'admin' })
+  },
+  adminBookAssessment(id) {
+    return raw({ url: '/api/admin/book-assessments/' + id, auth: 'admin' })
+  },
+  inspectBook(id, note) {
+    return raw({
+      url: '/api/admin/book-assessments/' + id + '/inspect',
+      method: 'POST',
+      data: { note },
+      auth: 'admin'
+    })
   },
   pickFiles(purpose, max) {
     return pickFiles(purpose, max)

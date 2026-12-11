@@ -17,6 +17,9 @@ Page({
     navSide: 96,
     categories: [],
     categoryId: 0,
+    bookCategory: false,
+    bookGrade: '',
+    bookGrades: [],
     sort: 'latest',
     sorts: [
       { id: 'latest', name: '最新发布' },
@@ -82,13 +85,19 @@ Page({
   loadCategories() {
     if (this._catLoading) return
     this._catLoading = true
-    api
-      .categories()
-      .then((data) => {
+    Promise.all([api.categories(), api.ensureMeta()])
+      .then(([data, meta]) => {
         const list = Array.isArray(data) ? data : (data && data.list) || []
         const categories = list.map(decorateCategory).filter((item) => course.allows(item))
         const categoryId = categories.some((item) => item.id === this.data.categoryId) ? this.data.categoryId : 0
-        this.setData({ categories, categoryId })
+        const selected = categories.find((item) => item.id === categoryId)
+        const onlyBooks = categories.length > 0 && categories.every((item) => item.book)
+        this.setData({
+          categories,
+          categoryId,
+          bookGrades: (meta && meta.enums && meta.enums.bookGrade) || [],
+          bookCategory: !!(selected && selected.book) || (course.get() === 'course2' && onlyBooks)
+        })
       })
       .catch(showError)
       .finally(() => {
@@ -99,6 +108,7 @@ Page({
     const q = { page: page, size: 20, sort: this.data.sort }
     if (this.data.categoryId) q.categoryId = this.data.categoryId
     else if (course.get() === 'course2' && this.data.categories.length === 1) q.categoryId = this.data.categories[0].id
+    if (this.data.bookCategory && this.data.bookGrade) q.bookGrade = this.data.bookGrade
     return q
   },
   reload() {
@@ -156,7 +166,21 @@ Page({
     if (wx.vibrateShort) {
       wx.vibrateShort({ type: 'light', fail() {} })
     }
-    this.setData({ categoryId: this.data.categoryId === id ? 0 : id })
+    const nextId = this.data.categoryId === id ? 0 : id
+    const cat = this.data.categories.find((item) => item.id === nextId)
+    const bookCategory = !!(cat && cat.book)
+    this.setData({
+      categoryId: nextId,
+      bookCategory,
+      bookGrade: bookCategory ? this.data.bookGrade : ''
+    })
+    this.reload()
+  },
+  setGrade(e) {
+    const raw = e.currentTarget.dataset.id
+    const grade = !raw || raw === 'ALL' ? '' : raw
+    if (grade === this.data.bookGrade) return
+    this.setData({ bookGrade: grade })
     this.reload()
   },
   setSort(e) {

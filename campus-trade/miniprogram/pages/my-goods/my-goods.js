@@ -57,7 +57,12 @@ Page({
     wx.navigateTo({ url: '/pages/detail/detail?id=' + id })
   },
   edit(e) {
-    session.setEditGoods(e.currentTarget.dataset.id)
+    const id = e.currentTarget.dataset.id
+    if (e.currentTarget.dataset.book) {
+      wx.navigateTo({ url: '/pages/detail/detail?id=' + id })
+      return
+    }
+    session.setEditGoods(id)
     wx.switchTab({ url: '/pages/publish/publish' })
   },
   off(e) { api.offShelf(e.currentTarget.dataset.id).then(() => this.load()).catch(showError) },
