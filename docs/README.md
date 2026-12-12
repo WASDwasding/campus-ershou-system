@@ -15,14 +15,7 @@
 
 ## 课程
 
-要交的材料，以及给第一次用 Git 的同学。
-
-| 文件 | 内容 |
-| --- | --- |
-| [course1/D3-第一组-软件需求规格说明书-V1.6.docx](./course1/D3-第一组-软件需求规格说明书-V1.6.docx) | 课程1需求说明书 V1.6 |
-| [course1/第一组项目计划书.docx](./course1/第一组项目计划书.docx) | 课程1项目计划书 |
-| [course1/TONEW.md](./course1/TONEW.md) | Git 新手教程 |
-| [course2/](./course2/) | 课程2实验材料 |
+`course1/` 和 `course2/` 含人名，只留在本机，已写入 `.gitignore`，不进远程仓库。
 
 ## 设计
 
