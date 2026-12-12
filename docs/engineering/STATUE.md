@@ -1,14 +1,12 @@
 # 现状（本机 vs 服务器）
 
-核对时间：2026-11-04。
+核对时间：2026-12-12。
 
-前后端按 [base-API.md](./base-API.md) 的 **v1.6.1** 对接。字段、状态机和错误码以那份约定为准。学号邮箱注册和学号密码登录保留；微信登录是要加上的能力。
+线上 `https://simpleyi.site` 与当前仓库的接口行为一致。当天核对过健康检查、学号注册登录、微信登录入口、校园认证、发布、下单、沙箱支付、订单聊天、面交、申诉、举报和白名单。`POST /api/auth/dev-login` 在服务器上返回 404。
 
-**线上和本机代码都还是 2026-11-02 的旧包。** `https://simpleyi.site` 已经提供学号邮箱注册和学号密码登录，还没有微信登录。旧包另外仍有收藏、浏览记录、评价、按商品聊天、议价话术，以及支付状态 `CREATED` / `SUCCESS` / `FAILED` / `CLOSED` / `REFUNDED`。除学号注册登录外，这些和现行约定不一致。后端按 v1.6.1 改完并重新部署之前，抓线上响应不能当作新接口。
+接口约定见 [base-API.md](./base-API.md) v1.12。交易、支付、聊天、申诉和原有 AI 按 v1.6.2。纸质书成色评估见该文档 §15。白名单、禁售拦截、模拟发票和模拟配送见 §16。
 
-`POST /api/auth/dev-login` 只在本机打开，服务器返回 404。
-
-统一响应仍是 `{ "code", "message", "data", "traceId" }`。成功时 `code` 为 `OK`。支付回调 `POST /api/pay/notify/mock` 成功时是 `{ "code": "SUCCESS", "message": "OK" }`。  
+统一响应是 `{ "code", "message", "data", "traceId" }`。成功时 `code` 为 `OK`。支付回调 `POST /api/pay/notify/mock` 成功时是 `{ "code": "SUCCESS", "message": "OK" }`。  
 登录后请求头：`Authorization: Bearer <token>`。  
 金额单位是**分**。图片地址拼在 `public-base-url` 上（本机 `http://127.0.0.1:8080`，线上是 `https://simpleyi.site`）。
 
@@ -19,35 +17,27 @@
 | | 本机 | 服务器 |
 | --- | --- | --- |
 | 入口 | `http://127.0.0.1:8080` | `https://simpleyi.site` |
-| 代码 | 当前仓库，业务仍是旧实现 | `/opt/campus-ershou/campus-ershou.jar`（2026-11-02 旧包，上一版留在 bak-20261102） |
-| 接口约定 | [base-API.md](./base-API.md) v1.6.1。学号注册登录已在代码里，微信登录尚未实现 | 同左，尚未按 v1.6.1 部署 |
-| MySQL | `127.0.0.1:3307` / `campus_ershou` | `127.0.0.1:3306` / `ershou`，Flyway 已建到 v5 |
+| 代码 | 当前仓库 | `/opt/campus-ershou/campus-ershou.jar`。2026-12-12 的接口与仓库一致 |
+| MySQL | `127.0.0.1:3307` / `campus_ershou` | `127.0.0.1:3306` / `ershou`，Flyway 到 V8 |
 | 图片 | `.data/files` | `/opt/campus-ershou/files`，公网 `https://simpleyi.site` |
 
-WebSocket 地址仍是 `/ws/im`。v1.6.1 里客户端只发 `{"type":"PING"}`，服务端回 `{"type":"PONG"}`，token 放在请求头，不放 URL。
+学号邮箱注册、验证码、设密码和 `POST /api/auth/login` 都在。微信登录是 `POST /api/auth/wx-login`，登录后绑定是 `POST /api/auth/wx-bind`。无效 code 返回 400 `WX_LOGIN_FAILED`。
 
----
+校园认证提交姓名、学号、学院、宿舍楼和校园卡。未通过只能浏览。白名单表为空时，发布和下单不按名单拦截。
 
-## 旧包还在、v1.6.1 不再对接的能力
+下单后未支付是 `PENDING_PAY`。沙箱付款成功后订单为 `PAID`，商品为 `MEETUP`。订单聊天只在待面交和申诉中可发文字。已支付后买卖双方都不能取消。取消或超时之后的成功支付通知记 `MOCK_REFUNDED`，订单保持取消。
 
-| 旧路径或行为 | v1.6.1 改成 |
-| --- | --- |
-| 已有学号注册、验证码、设密码、`POST /api/auth/login`，没有微信登录 | 这四步保留。增加 `POST /api/auth/wx-login` 和登录后的 `POST /api/auth/wx-bind` |
-| 认证只交宿舍楼和校园卡 | 再加姓名、学号、学院。学号注册用户提交的学号必须与注册时一致 |
-| 收藏、浏览记录、评价、`/api/ai/bargain` | 不做 |
-| `POST /api/im/conversations`，按商品聊天，详情 `canChat` | `GET/POST /api/orders/{orderId}/messages`，待面交和申诉中才能发文字 |
-| `PUT /api/orders/{orderId}/meetup` | 时间和地点写在订单聊天里 |
-| 待面交卖家可以取消 | 已支付后买卖双方都不能取消 |
-| 支付 `REFUNDED` / 「已退款」 | `MOCK_REFUNDED` / 模拟退回 |
-| 举报用户、消息、警告、封号 | 只举报商品；下架或驳回，且不取消未结束订单 |
+单张上传上限 20MB。学生令牌 7 天，管理员令牌 12 小时。
 
-管理员登录仍是用户名 + 密码，令牌 12 小时。审核详情在 v1.6.1 里要能看到姓名、完整学号、学院、楼栋和校园卡；旧包只有用户名、昵称、脱敏学号和宿舍楼。
+WebSocket 地址是 `/ws/im`。客户端发 `{"type":"PING"}`，服务端回 `{"type":"PONG"}`，token 放在请求头，不放 URL。
 
 ---
 
 ## 部署记录
 
-2026-11-02 换上当时的分支 A。库 `ershou` 没有新的 Flyway 版本，AI 草稿和报价令牌只放 Redis。服务器配置只加了 `app.ai`。旧 jar 留在 `/opt/campus-ershou/campus-ershou.jar.bak-20261102`，旧配置留在 `application-local.yml.bak-20261102`。
+2026-12-12 线上接口与仓库当前行为一致。库已有 V7 纸质书、V8 白名单、模拟发票和模拟配送。更早的 jar 仍留在 `/opt/campus-ershou/` 的备份文件里。
+
+2026-11-02 换上当时的分支 A。AI 草稿和报价令牌只放 Redis。旧 jar 留在 `/opt/campus-ershou/campus-ershou.jar.bak-20261102`，旧配置留在 `application-local.yml.bak-20261102`。
 
 2026-10-10 换上带审核和通知的包。Flyway 从 v3 迁到 v4。旧 jar 留在 `bak-20261010`。
 
