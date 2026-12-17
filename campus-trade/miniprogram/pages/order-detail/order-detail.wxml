@@ -46,6 +46,19 @@
     <view class="hint">{{order.bookDispute.disclaimer}}</view>
   </view>
 
+  <view class="card box" wx:if="{{order.invoice}}">
+    <view class="t">模拟发票 · {{order.invoice.statusLabel}}</view>
+    <view class="m">票据号 {{order.invoice.invoiceNo}}</view>
+    <view class="hint">{{order.invoice.disclaimer}}</view>
+  </view>
+
+  <view class="card box" wx:if="{{order.shipment}}">
+    <view class="t">模拟配送 · {{order.shipment.statusLabel}}</view>
+    <view class="m">模拟运单号 {{order.shipment.trackingNo}}</view>
+    <view class="m" wx:if="{{order.shipment.updatedText}}">更新于 {{order.shipment.updatedText}}</view>
+    <view class="hint">{{order.shipment.disclaimer}}（签收后仍需双方确认面交完成订单）</view>
+  </view>
+
   <view class="actions">
     <!-- 主按钮：模拟付款、确认面交 -->
     <view class="btn btn-primary" wx:if="{{can.PAY}}" bindtap="pay">
@@ -69,6 +82,16 @@
     <view class="btn btn-ghost" wx:if="{{courseMode !== 'course2' && can.WITHDRAW_DISPUTE}}" bindtap="withdraw">
       <image class="btn-ico" src="/images/btns/retry-undo.png" mode="aspectFit" />
       <text>撤回申诉</text>
+    </view>
+
+    <view class="btn btn-ghost" wx:if="{{order.invoice}}" bindtap="viewInvoice">
+      <text>查看模拟发票</text>
+    </view>
+    <view class="btn btn-ghost" wx:if="{{can.START_SHIPMENT}}" bindtap="startShipment">
+      <text>发起模拟配送</text>
+    </view>
+    <view class="btn btn-ghost" wx:if="{{can.ADVANCE_SHIPMENT}}" bindtap="advanceShipment">
+      <text>推进配送进度</text>
     </view>
 
     <!-- 柔樱警示立体按钮：申诉、取消订单 -->

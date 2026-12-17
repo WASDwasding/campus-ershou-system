@@ -1,0 +1,40 @@
+@import "../admin.wxss";
+
+.search-row {
+  display: flex;
+  gap: 12rpx;
+  padding: 24rpx 24rpx 0;
+  align-items: center;
+}
+
+.search-inp {
+  flex: 1;
+}
+
+.search-btn {
+  padding: 0 28rpx;
+  height: 84rpx;
+  line-height: 84rpx;
+  border-radius: 16rpx;
+  background: var(--primary, #3E7EA3);
+  color: #FFFFFF;
+  font-size: 26rpx;
+}
+
+.row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tag-active {
+  color: #1D7A4C;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.tag-left {
+  color: #C2414B;
+  font-size: 22rpx;
+  font-weight: 600;
+}

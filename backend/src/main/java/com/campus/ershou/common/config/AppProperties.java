@@ -4,6 +4,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.NestedConfigurationProperty;
 
 import java.time.Duration;
+import java.util.List;
 
 @ConfigurationProperties(prefix = "app")
 public class AppProperties {
@@ -30,6 +31,8 @@ public class AppProperties {
     private final Ai ai = new Ai();
     @NestedConfigurationProperty
     private final Book book = new Book();
+    @NestedConfigurationProperty
+    private final Security security = new Security();
 
     public Jwt getJwt() {
         return jwt;
@@ -73,6 +76,10 @@ public class AppProperties {
 
     public Book getBook() {
         return book;
+    }
+
+    public Security getSecurity() {
+        return security;
     }
 
     public static class Jwt {
@@ -411,6 +418,21 @@ public class AppProperties {
 
         public void setSync(boolean sync) {
             this.sync = sync;
+        }
+    }
+
+    public static class Security {
+        private List<String> allowedOriginPatterns = List.of(
+                "https://simpleyi.site",
+                "http://127.0.0.1:8080"
+        );
+
+        public List<String> getAllowedOriginPatterns() {
+            return allowedOriginPatterns;
+        }
+
+        public void setAllowedOriginPatterns(List<String> allowedOriginPatterns) {
+            this.allowedOriginPatterns = allowedOriginPatterns;
         }
     }
 }

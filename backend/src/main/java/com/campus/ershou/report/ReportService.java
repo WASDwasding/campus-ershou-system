@@ -12,9 +12,6 @@ import com.campus.ershou.common.util.Times;
 import com.campus.ershou.goods.GoodsAdminService;
 import com.campus.ershou.goods.GoodsRow;
 import com.campus.ershou.goods.GoodsService;
-import com.campus.ershou.im.ConversationService;
-import com.campus.ershou.im.MessageRecord;
-import com.campus.ershou.im.ConversationMapper;
 import com.campus.ershou.im.NotificationService;
 import com.campus.ershou.order.OrderRecord;
 import com.campus.ershou.order.OrderMapper;
@@ -43,8 +40,6 @@ public class ReportService {
     private final UserService userService;
     private final UserMapper userMapper;
     private final OrderMapper orderMapper;
-    private final ConversationMapper conversationMapper;
-    private final ConversationService conversationService;
     private final FileService fileService;
     private final FileUrls fileUrls;
     private final RateLimitService rateLimitService;
@@ -59,8 +54,6 @@ public class ReportService {
             UserService userService,
             UserMapper userMapper,
             OrderMapper orderMapper,
-            ConversationMapper conversationMapper,
-            ConversationService conversationService,
             FileService fileService,
             FileUrls fileUrls,
             RateLimitService rateLimitService,
@@ -74,8 +67,6 @@ public class ReportService {
         this.userService = userService;
         this.userMapper = userMapper;
         this.orderMapper = orderMapper;
-        this.conversationMapper = conversationMapper;
-        this.conversationService = conversationService;
         this.fileService = fileService;
         this.fileUrls = fileUrls;
         this.rateLimitService = rateLimitService;

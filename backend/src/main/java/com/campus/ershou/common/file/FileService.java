@@ -138,6 +138,20 @@ public class FileService {
         }
     }
 
+    public boolean deletePhysicalFiles(String fileId) {
+        if (fileId == null || fileId.isBlank()) {
+            return false;
+        }
+        boolean deleted = false;
+        try {
+            deleted |= Files.deleteIfExists(path(fileId, false));
+            deleted |= Files.deleteIfExists(path(fileId, true));
+        } catch (IOException ignored) {
+            // 忽略单文件删除失败，下次定时任务重试
+        }
+        return deleted;
+    }
+
     public Map<String, Object> describe(StoredFile file, boolean includePurpose) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("fileId", file.getId());

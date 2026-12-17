@@ -10,7 +10,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -38,43 +38,55 @@ public class BookAssessmentWorker {
     private final AiCompletionClient client;
     private final AppProperties props;
     private final ObjectMapper objectMapper;
+    private final TransactionTemplate tx;
 
     public BookAssessmentWorker(
             BookMapper bookMapper,
             FileService fileService,
             AiCompletionClient client,
             AppProperties props,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            TransactionTemplate tx
     ) {
         this.bookMapper = bookMapper;
         this.fileService = fileService;
         this.client = client;
         this.props = props;
         this.objectMapper = objectMapper;
+        this.tx = tx;
     }
 
-    @Transactional
     public void run(long assessmentId) {
         try {
             finish(assessmentId);
         } catch (RuntimeException ex) {
             log.warn("book assess failed id={} type={}", assessmentId, ex.getClass().getSimpleName());
-            markFailed(assessmentId);
+            tx.executeWithoutResult(status -> markFailed(assessmentId));
         }
     }
 
+    private record Claimed(BookAssessment row, List<BookPhoto> photos) {
+    }
+
     private void finish(long assessmentId) {
-        BookAssessment row = bookMapper.findAssessment(assessmentId);
-        if (row == null || !"QUEUED".equals(row.getStatus())) {
+        // 1. 短事务：标记 RUNNING 并立即提交，不占数据库连接
+        Claimed claimed = tx.execute(status -> {
+            BookAssessment row = bookMapper.findAssessment(assessmentId);
+            if (row == null || !"QUEUED".equals(row.getStatus())) {
+                return null;
+            }
+            row.setStatus("RUNNING");
+            row.setFinishedAt(null);
+            bookMapper.updateResult(row);
+            return new Claimed(row, bookMapper.listPhotos(assessmentId));
+        });
+        if (claimed == null) {
             return;
         }
-        row.setStatus("RUNNING");
-        row.setFinishedAt(null);
-        bookMapper.updateResult(row);
-        List<BookPhoto> photos = bookMapper.listPhotos(assessmentId);
+        // 2. 事务外：读取图片并调用外部大模型
         List<AiPart> parts = new ArrayList<>();
-        parts.add(AiPart.text(instruction(row, photos)));
-        for (BookPhoto photo : photos) {
+        parts.add(AiPart.text(instruction(claimed.row(), claimed.photos())));
+        for (BookPhoto photo : claimed.photos()) {
             parts.add(AiPart.text("下一张 role=" + photo.getRole()));
             byte[] jpeg = fileService.readJpeg(photo.getFileId());
             if (jpeg != null && jpeg.length > 0) {
@@ -82,9 +94,13 @@ public class BookAssessmentWorker {
             }
         }
         JsonNode node = object(client.complete(SYSTEM, parts, 800).orElse(null));
-        apply(row, photos, node);
-        row.setFinishedAt(LocalDateTime.now(Times.SHANGHAI));
-        bookMapper.updateResult(row);
+        // 3. 短事务：落库识别结果与瑕疵框
+        tx.executeWithoutResult(status -> {
+            BookAssessment row = claimed.row();
+            apply(row, claimed.photos(), node);
+            row.setFinishedAt(LocalDateTime.now(Times.SHANGHAI));
+            bookMapper.updateResult(row);
+        });
     }
 
     private void apply(BookAssessment row, List<BookPhoto> photos, JsonNode node) {
