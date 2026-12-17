@@ -8,6 +8,7 @@
     <view class="mi" bindtap="go" data-url="/pages/admin/disputes/disputes">订单申诉</view>
     <view class="mi" bindtap="go" data-url="/pages/admin/reports/reports">商品举报</view>
     <view class="mi" bindtap="go" data-url="/pages/admin/books/books">成色抽检</view>
+    <view class="mi" bindtap="go" data-url="/pages/admin/whitelist/whitelist">校园白名单</view>
     <view class="mi" bindtap="go" data-url="/pages/admin/password/password">修改密码</view>
   </view>
   <view class="btn btn-warn" bindtap="logout">

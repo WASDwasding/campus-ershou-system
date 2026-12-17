@@ -39,6 +39,30 @@ function showError(err) {
     })
     return
   }
+  if (err.code === 'NOT_ON_WHITELIST') {
+    wx.showModal({
+      title: '不在校园白名单内',
+      content: '当前学号不在本校交易白名单中，仅可浏览商品，不能发布或下单。',
+      showCancel: false
+    })
+    return
+  }
+  if (err.code === 'LEFT_CAMPUS') {
+    wx.showModal({
+      title: '已标记为离校',
+      content: '当前学号已标记为离校状态，仅可浏览商品，不能发布或下单。',
+      showCancel: false
+    })
+    return
+  }
+  if (err.code === 'PROHIBITED_CONTENT') {
+    wx.showModal({
+      title: '内容包含禁售词',
+      content: '标题、描述或说明命中平台禁售规则（如盗版、电子版、考试答案、证件等），请修改后再提交。',
+      showCancel: false
+    })
+    return
+  }
   if (err.code === 'USER_BANNED') {
     const until = err.data && err.data.until
     wx.showModal({

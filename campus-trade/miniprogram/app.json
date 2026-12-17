@@ -26,7 +26,8 @@
     "pages/admin/reports/reports",
     "pages/admin/report/report",
     "pages/admin/books/books",
-    "pages/admin/book/book"
+    "pages/admin/book/book",
+    "pages/admin/whitelist/whitelist"
   ],
   "window": {
     "navigationBarBackgroundColor": "#F3F8FC",

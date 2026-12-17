@@ -27,6 +27,28 @@ function presentBookDispute(row) {
   }
 }
 
+function presentInvoice(row) {
+  if (!row) return null
+  return {
+    invoiceNo: row.invoiceNo || '',
+    status: row.status || 'ISSUED',
+    statusLabel: row.status === 'VOID' ? '已作废' : '已开具（模拟）',
+    disclaimer: row.disclaimer || '这不是真实发票，不能用于报销或纳税'
+  }
+}
+
+function presentShipment(row) {
+  if (!row) return null
+  const map = { PICKED_UP: '已揽收', IN_TRANSIT: '运输中', DELIVERED: '已签收' }
+  return {
+    trackingNo: row.trackingNo || '',
+    status: row.status || '',
+    statusLabel: map[row.status] || row.status || '未知',
+    disclaimer: row.disclaimer || '这不是真实快递单，仅用于课堂演示',
+    updatedText: row.updatedAt ? formatTime(row.updatedAt) : ''
+  }
+}
+
 function orderStatusClass(status) {
   if (status === 'COMPLETED') return 'pill-done'
   if (status === 'CANCELLED') return 'pill-muted'
@@ -61,6 +83,8 @@ Page({
       const goods = o.goods || {}
       const book = presentSnapshot(o.bookSnapshot)
       const bookDispute = presentBookDispute(o.bookDispute)
+      const invoice = presentInvoice(o.invoice)
+      const shipment = presentShipment(o.shipment)
       const canBookDispute = o.status === 'COMPLETED' && !!book && !bookDispute && withinBookWindow(o.completedAt)
       const bookWindowClosed = o.status === 'COMPLETED' && !!book && !bookDispute && !!o.completedAt && !canBookDispute
       let handoverText = ''
@@ -84,6 +108,8 @@ Page({
           disputeText: dispute.remark || dispute.description || '',
           book,
           bookDispute,
+          invoice,
+          shipment,
           canBookDispute,
           bookWindowClosed
         },
@@ -274,5 +300,37 @@ Page({
         })
       }
     })
+  },
+  viewInvoice() {
+    wx.showLoading({ title: '加载票据', mask: true })
+    api.orderInvoice(this.id).then((inv) => {
+      wx.hideLoading()
+      const lines = [
+        '票据号：' + (inv.invoiceNo || ''),
+        '状态：' + (inv.status === 'VOID' ? '已作废' : '已开具（模拟）'),
+        '商品：' + (inv.goodsTitle || ''),
+        '金额：¥' + fenToYuan(inv.amount),
+        '开票方：' + (inv.issuerName || ''),
+        '演示税号：' + (inv.taxNo || ''),
+        '开具时间：' + (inv.issuedAt ? formatTime(inv.issuedAt) : ''),
+        inv.voidedAt ? '作废时间：' + formatTime(inv.voidedAt) : '',
+        '',
+        inv.disclaimer || '这不是真实发票，不能用于报销或纳税'
+      ].filter(Boolean)
+      wx.showModal({
+        title: '模拟发票详情',
+        content: lines.join('\n'),
+        showCancel: false
+      })
+    }).catch((err) => {
+      wx.hideLoading()
+      showError(err)
+    })
+  },
+  startShipment() {
+    this.runAction('创建模拟配送', () => api.startShipment(this.id).then(() => '已发起模拟配送'))
+  },
+  advanceShipment() {
+    this.runAction('推进配送进度', () => api.advanceShipment(this.id).then(() => '配送状态已更新'))
   }
 })

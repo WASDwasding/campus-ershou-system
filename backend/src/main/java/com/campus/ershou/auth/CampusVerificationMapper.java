@@ -80,4 +80,13 @@ public interface CampusVerificationMapper {
             WHERE id = #{id} AND status = 'PENDING'
             """)
     int reviewIfPending(CampusVerification verification);
+
+    @Select("""
+            SELECT DISTINCT card_file_id
+            FROM campus_verifications
+            WHERE status IN ('APPROVED', 'REJECTED')
+              AND reviewed_at IS NOT NULL
+              AND reviewed_at < DATE_SUB(CURRENT_TIMESTAMP(3), INTERVAL 30 DAY)
+            """)
+    List<String> listExpiredReviewedCardFileIds();
 }

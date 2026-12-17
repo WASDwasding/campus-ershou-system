@@ -281,29 +281,6 @@ public class GoodsService {
         return page(rows, offset, size, total, viewer, false);
     }
 
-    public Map<String, Object> history(long userId, int page, int size) {
-        UserEntity viewer = userService.requireUser(userId);
-        List<String> raw = redis.opsForList().range(RedisKeys.history(userId), 0, -1);
-        List<Long> ids = new ArrayList<>();
-        if (raw != null) {
-            for (String item : raw) {
-                try {
-                    ids.add(Long.parseLong(item));
-                } catch (NumberFormatException ignored) {
-                    // 跳过损坏记录
-                }
-            }
-        }
-        List<GoodsRow> visible = ordered(ids).stream().filter(row -> canSee(row, userId)).toList();
-        int from = Math.min((page - 1) * size, visible.size());
-        int to = Math.min(from + size, visible.size());
-        return page(visible.subList(from, to), from, size, visible.size(), viewer, false);
-    }
-
-    public void clearHistory(long userId) {
-        userService.requireUser(userId);
-        redis.delete(RedisKeys.history(userId));
-    }
 
     public long countStatus(long sellerId, String status) {
         return goodsMapper.countBySellerStatus(sellerId, status);
@@ -523,14 +500,6 @@ public class GoodsService {
         }
     }
 
-    private void rememberHistory(long userId, long goodsId) {
-        String key = RedisKeys.history(userId);
-        String value = String.valueOf(goodsId);
-        redis.opsForList().remove(key, 0, value);
-        redis.opsForList().leftPush(key, value);
-        redis.opsForList().trim(key, 0, 99);
-        redis.expire(key, Duration.ofDays(30));
-    }
 
     private Map<String, Object> page(List<GoodsRow> rows, int offset, int size, long total, UserEntity viewer, boolean mine) {
         int page = size == 0 ? 1 : offset / size + 1;

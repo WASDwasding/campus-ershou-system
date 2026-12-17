@@ -26,7 +26,7 @@ docs/           文档。分类见 docs/README.md
 | [docs/README.md](./docs/README.md) | 文档目录 |
 | [docs/engineering/SETUP.md](./docs/engineering/SETUP.md) | 怎么跑起来 |
 | [docs/engineering/ARCH.md](./docs/engineering/ARCH.md) | 模块和约定 |
-| [docs/engineering/base-API.md](./docs/engineering/base-API.md) | 前后端按此对接的 v1.6.1 接口约定 |
+| [docs/engineering/base-API.md](./docs/engineering/base-API.md) | 前后端按此对接的 v1.12 接口约定 |
 | [docs/engineering/STATUE.md](./docs/engineering/STATUE.md) | 本机和线上进程的现状 |
 | [sql/](./sql/) | 当前库的表结构、初始数据和说明 |
 

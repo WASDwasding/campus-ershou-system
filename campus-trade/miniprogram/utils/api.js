@@ -161,6 +161,15 @@ const api = {
   sendOrderMessage(orderId, body) {
     return raw({ url: '/api/orders/' + orderId + '/messages', method: 'POST', data: body })
   },
+  orderInvoice(orderId) {
+    return raw({ url: '/api/orders/' + orderId + '/invoice' })
+  },
+  startShipment(orderId) {
+    return raw({ url: '/api/orders/' + orderId + '/shipment', method: 'POST', data: {} })
+  },
+  advanceShipment(orderId) {
+    return raw({ url: '/api/orders/' + orderId + '/shipment/advance', method: 'POST', data: {} })
+  },
   createPayment(orderId, idempotencyKey) {
     return raw({
       url: '/api/orders/' + orderId + '/payments',
@@ -276,6 +285,17 @@ const api = {
       url: '/api/admin/book-assessments/' + id + '/inspect',
       method: 'POST',
       data: { note },
+      auth: 'admin'
+    })
+  },
+  adminWhitelist(query) {
+    return raw({ url: '/api/admin/whitelist', data: query || {}, auth: 'admin' })
+  },
+  importWhitelist(entries) {
+    return raw({
+      url: '/api/admin/whitelist',
+      method: 'POST',
+      data: { entries },
       auth: 'admin'
     })
   },

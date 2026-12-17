@@ -1,0 +1,53 @@
+<view class="page safe-bottom">
+  <view class="card box">
+    <view class="t">导入或更新校园白名单</view>
+    <view class="hint">名单为空时不拦截现有账号；导入后，不在名单或已离校的学号不能发布、评估或下单，仍可登录浏览。</view>
+    <view class="label">单条录入或批量粘贴（每行：学号,姓名,学院,ACTIVE或LEFT）</view>
+    <textarea
+      class="area"
+      placeholder="示例：&#10;20240001,张三,计算机学院,ACTIVE&#10;20210002,李四,人工智能学院,LEFT"
+      value="{{batchText}}"
+      bindinput="onBatchInput"
+      maxlength="4000"
+    />
+    <view class="btn btn-primary" bindtap="importBatch">
+      <text>{{submitting ? '提交中...' : '导入白名单'}}</text>
+    </view>
+  </view>
+
+  <view class="search-row">
+    <input
+      class="inp search-inp"
+      placeholder="按学号精确查，或按姓名/学院搜索"
+      value="{{keyword}}"
+      bindinput="onKeyword"
+      confirm-type="search"
+      bindconfirm="load"
+    />
+    <view class="search-btn" bindtap="load">查询</view>
+  </view>
+
+  <view class="tabs">
+    <view
+      class="chip {{status === item.id ? 'chip-on' : ''}}"
+      wx:for="{{tabs}}"
+      wx:key="id"
+      bindtap="setStatus"
+      data-id="{{item.id}}"
+    >{{item.label}}</view>
+  </view>
+
+  <view class="card item" wx:for="{{list}}" wx:key="id">
+    <view class="row-head">
+      <view class="t">{{item.studentNoMasked}}{{item.name ? ' · ' + item.name : ''}}</view>
+      <text class="{{item.status === 'ACTIVE' ? 'tag-active' : 'tag-left'}}">{{item.status === 'ACTIVE' ? '在校' : '已离校'}}</text>
+    </view>
+    <view class="m" wx:if="{{item.college}}">学院：{{item.college}}</view>
+    <view class="m" wx:if="{{item.updatedText}}">更新：{{item.updatedText}}</view>
+  </view>
+
+  <view class="empty" wx:if="{{!list.length}}">
+    <image class="empty-illust" src="/images/empty/goods.png" mode="aspectFit" />
+    <view class="empty-text">暂无白名单记录（空名单时不拦截）</view>
+  </view>
+</view>
