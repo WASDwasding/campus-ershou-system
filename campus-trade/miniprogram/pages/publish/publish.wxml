@@ -1,5 +1,6 @@
-<view class="page {{verified && (!publishBanned || goodsId) ? 'page-with-bar' : ''}}">
-  <page-nav title="发布商品" />
+<view class="page {{canPublish ? 'page-with-bar' : ''}}">
+  <page-nav title="{{goodsId ? '编辑商品' : '发布商品'}}" />
+  <publish-steps wx:if="{{canPublish}}" current="{{1}}" />
 
   <view class="card box" wx:if="{{!verified}}">
     <view class="section-title">发布前需要校园认证</view>
@@ -16,11 +17,30 @@
   </view>
 
   <block wx:else>
-    <!-- 卡片一：照片 -->
+    <view class="card box" wx:if="{{showCategory}}">
+      <view class="section-title">分类</view>
+      <view class="hint" wx:if="{{!goodsId}}">选「教材书籍」后改为拍封面、书脊和内页。</view>
+      <scroll-view class="kind-scroll" scroll-x show-scrollbar="{{false}}">
+        <view class="kind-row">
+          <view
+            class="kind {{catIndex === index ? 'kind-on' : ''}}"
+            hover-class="kind-press"
+            wx:for="{{categories}}"
+            wx:key="id"
+            bindtap="pickCat"
+            data-index="{{index}}"
+          >
+            <image class="kind-ico" src="{{item.iconSrc}}" mode="aspectFit" />
+            <text class="kind-name">{{item.name}}</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+
     <view class="card box" wx:if="{{bookFlow}}">
       <view class="section-title">实体书照片</view>
       <view class="hint">封面、书脊、内页都要拍。教材还要版权页。单张不超过 20 MB，过暗或模糊会被退回。</view>
-      <view class="photos">
+      <view class="photos {{showCategory ? '' : 'photos-book'}}">
         <view class="slot" wx:for="{{bookSlots}}" wx:key="role">
           <view class="ph" hover-class="add-press" bindtap="chooseSlot" data-role="{{item.role}}">
             <image wx:if="{{item.url}}" class="ph-img" src="{{item.url}}" mode="aspectFill" />
@@ -32,7 +52,13 @@
           <text class="slot-name hint">{{item.label}}{{item.role === 'COPYRIGHT' && !textbook ? '（可选）' : ''}}</text>
         </view>
       </view>
-      <view class="hint" wx:if="{{assessmentHint}}">{{assessmentHint}}</view>
+      <view class="label">书类</view>
+      <picker range="{{bookKindNames}}" bindchange="onBookKind">
+        <view class="inp pick-row">
+          <text class="pick-val">{{bookKindNames[bookKindIndex] || '请选择'}}</text>
+          <text class="pick-arr">›</text>
+        </view>
+      </picker>
     </view>
 
     <view class="card box" wx:else>
@@ -41,108 +67,26 @@
       <view class="photos">
         <view class="ph" wx:for="{{images}}" wx:key="fileId">
           <image class="ph-img" src="{{item.url}}" mode="aspectFill" />
-          <view class="x" hover-class="x-press" hover-start-time="0" hover-stay-time="70" catchtap="delImg" data-i="{{index}}">
+          <view class="x" hover-class="x-press" catchtap="delImg" data-i="{{index}}">
             <image class="x-ico" src="/images/btns/photo-del.png" mode="aspectFit" />
           </view>
         </view>
-        <view class="ph add" wx:if="{{images.length < 9}}" hover-class="add-press" hover-start-time="0" hover-stay-time="80" bindtap="choose">
+        <view class="ph add" wx:if="{{images.length < 9}}" hover-class="add-press" bindtap="choose">
           <image class="add-tile" src="/images/btns/tile-photo-add.png" mode="aspectFit" />
         </view>
       </view>
       <view class="label">补充说明（可选，给草稿用）</view>
       <input class="inp" maxlength="200" placeholder="例如教材名称、成色" placeholder-class="inp-ph" value="{{form.prompt}}" bindinput="setF" data-k="prompt" />
-      <view class="btn btn-ai card-btn" hover-class="btn-ai-press" bindtap="draft">
+      <view class="btn btn-ai card-btn" hover-class="btn-ai-press" bindtap="makeDraft">
         <image class="ai-ico" src="/images/icons/ai-sparkle.png" mode="aspectFit" />
         <text>生成草稿</text>
       </view>
-      <view class="hint draft-hint">空着的项会填上。再生成一次，会换掉上次草稿留下、你还没改过的内容。手改过的会保留。</view>
-    </view>
-
-    <!-- 卡片二：商品信息 -->
-    <view class="card box">
-      <view class="section-title">商品信息</view>
-      <view class="label first-label">标题（2–30 字）</view>
-      <input class="inp" maxlength="30" value="{{form.title}}" bindinput="setF" data-k="title" />
-
-      <view class="label">描述（1–500 字）</view>
-      <textarea class="area" maxlength="500" value="{{form.description}}" bindinput="setF" data-k="description" />
-
-      <view class="label">标价（元）</view>
-      <view class="price-field">
-        <text class="price-prefix">¥</text>
-        <input class="price-inp" type="digit" value="{{form.priceYuan}}" bindinput="setF" data-k="priceYuan" placeholder="0.00" placeholder-class="price-ph" />
-      </view>
-
-      <view class="label">原价（元，可空）</view>
-      <input class="inp" type="digit" value="{{form.originalYuan}}" bindinput="setF" data-k="originalYuan" />
-
-      <view class="label">分类</view>
-      <view class="hint" wx:if="{{!goodsId && courseMode === 'course2'}}">按封面、书脊、内页评估成色后再发布。教材还要版权页。</view>
-      <view class="hint" wx:elif="{{!goodsId}}">选「教材书籍」后要按封面、书脊、内页评估成色，再发布。</view>
-      <picker range="{{categoryNames}}" bindchange="onCat">
-        <view class="inp pick-row">
-          <text class="pick-val">{{categoryNames[catIndex] || '请选择'}}</text>
-          <text class="pick-arr">›</text>
-        </view>
-      </picker>
-
-      <block wx:if="{{bookFlow}}">
-        <view class="label">书类</view>
-        <picker range="{{bookKindNames}}" bindchange="onBookKind">
-          <view class="inp pick-row">
-            <text class="pick-val">{{bookKindNames[bookKindIndex] || '请选择'}}</text>
-            <text class="pick-arr">›</text>
-          </view>
-        </picker>
-        <view class="label">版本（可选）</view>
-        <input class="inp" maxlength="40" value="{{form.edition}}" bindinput="setF" data-k="edition" />
-        <view class="label">ISBN（可选）</view>
-        <input class="inp" value="{{form.isbn}}" bindinput="setF" data-k="isbn" placeholder="10 或 13 位" placeholder-class="inp-ph" />
-        <view class="label" wx:if="{{assessmentStatus === 'DONE'}}">确认成色</view>
-        <picker wx:if="{{assessmentStatus === 'DONE'}}" range="{{bookGradeNames}}" bindchange="onBookGrade">
-          <view class="inp pick-row">
-            <text class="pick-val">{{bookGradeIndex < 0 ? '请选择' : bookGradeNames[bookGradeIndex]}}</text>
-            <text class="pick-arr">›</text>
-          </view>
-        </picker>
-        <view class="hint" wx:if="{{priceRangeText}}">{{priceRangeText}}</view>
-      </block>
-      <block wx:else>
-        <view class="label">成色</view>
-        <picker range="{{conditionNames}}" bindchange="onCond">
-          <view class="inp pick-row">
-            <text class="pick-val">{{conditionNames[condIndex] || '请选择'}}</text>
-            <text class="pick-arr">›</text>
-          </view>
-        </picker>
-      </block>
-
-      <view class="label">同义叫法（可选，最多 5 条，用逗号分隔）</view>
-      <input class="inp" placeholder="例如 高数，高等数学" placeholder-class="inp-ph" value="{{form.aliasesText}}" bindinput="setF" data-k="aliasesText" />
-    </view>
-
-    <!-- 卡片三：怎么面交 -->
-    <view class="card box">
-      <view class="section-title">怎么面交</view>
-      <view class="label first-label">面交地点</view>
-      <picker range="{{meetupNames}}" bindchange="onMeetup">
-        <view class="inp pick-row">
-          <view class="pick-left">
-            <image class="loc-ico" src="/images/btns/filter-pin.png" mode="aspectFit" />
-            <text class="pick-val">{{meetupNames[meetupIndex] || '请选择'}}</text>
-          </view>
-          <text class="pick-arr">›</text>
-        </view>
-      </picker>
-
-      <view class="label">交易说明（100 字以内）</view>
-      <input class="inp" maxlength="100" value="{{form.tradeNote}}" bindinput="setF" data-k="tradeNote" />
+      <view class="hint draft-hint">空着的项会填上。再生成一次，会换掉上次草稿留下、你还没改过的内容。</view>
     </view>
 
     <view class="pub-bar">
-      <view class="btn btn-primary" bindtap="submit">
-        <image class="btn-ico" src="/images/btns/pri-publish.png" mode="aspectFit" />
-        <text>{{goodsId ? '保存' : (bookFlow ? (assessmentStatus === 'DONE' ? '按该成色发布' : '评估成色') : '发布')}}</text>
+      <view class="btn btn-primary" bindtap="next">
+        <text>下一步</text>
       </view>
     </view>
   </block>

@@ -1,0 +1,5 @@
+<view class="rail">
+  <view class="stop {{current == 1 ? 'on' : ''}} {{current > 1 ? 'done' : ''}}">照片</view>
+  <view class="stop {{current == 2 ? 'on' : ''}} {{current > 2 ? 'done' : ''}}">信息</view>
+  <view class="stop {{current == 3 ? 'on' : ''}}">地点</view>
+</view>

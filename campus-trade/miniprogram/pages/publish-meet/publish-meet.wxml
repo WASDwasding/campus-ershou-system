@@ -1,0 +1,50 @@
+<view class="page page-safe page-with-bar">
+  <page-nav title="地点" back="{{true}}" />
+  <publish-steps current="{{3}}" />
+
+  <view class="card recap" wx:if="{{form.title || coverUrl}}">
+    <image wx:if="{{coverUrl}}" class="recap-img" src="{{coverUrl}}" mode="aspectFill" />
+    <view class="recap-text">
+      <view class="recap-title">{{form.title}}</view>
+      <view class="recap-price" wx:if="{{form.priceYuan}}">¥{{form.priceYuan}}</view>
+    </view>
+  </view>
+
+  <view class="card box">
+    <view class="label first-label">面交地点</view>
+    <picker range="{{meetupNames}}" bindchange="onMeetup">
+      <view class="inp pick-row">
+        <view class="pick-left">
+          <image class="loc-ico" src="/images/btns/filter-pin.png" mode="aspectFit" />
+          <text class="pick-val">{{meetupNames[meetupIndex] || '请选择'}}</text>
+        </view>
+        <text class="pick-arr">›</text>
+      </view>
+    </picker>
+
+    <view class="label">交易说明（100 字以内）</view>
+    <input class="inp" maxlength="100" value="{{form.tradeNote}}" bindinput="setF" data-k="tradeNote" />
+
+    <view class="label">同义叫法（可选，最多 5 条，用逗号分隔）</view>
+    <input class="inp" placeholder="例如 高数，高等数学" placeholder-class="inp-ph" value="{{form.aliasesText}}" bindinput="setF" data-k="aliasesText" />
+
+    <block wx:if="{{bookFlow && assessmentStatus === 'DONE'}}">
+      <view class="label">确认成色</view>
+      <picker range="{{bookGradeNames}}" bindchange="onBookGrade">
+        <view class="inp pick-row">
+          <text class="pick-val">{{bookGradeIndex < 0 ? '请选择' : bookGradeNames[bookGradeIndex]}}</text>
+          <text class="pick-arr">›</text>
+        </view>
+      </picker>
+      <view class="hint draft-hint" wx:if="{{priceRangeText}}">{{priceRangeText}}</view>
+    </block>
+    <view class="hint draft-hint" wx:if="{{assessmentHint}}">{{assessmentHint}}</view>
+  </view>
+
+  <view class="pub-bar">
+    <view class="btn btn-primary" bindtap="submit">
+      <image class="btn-ico" src="/images/btns/pri-publish.png" mode="aspectFit" />
+      <text>{{actionText}}</text>
+    </view>
+  </view>
+</view>

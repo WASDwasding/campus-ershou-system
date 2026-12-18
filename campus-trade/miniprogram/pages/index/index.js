@@ -28,6 +28,7 @@ Page({
     ],
     list: [],
     courseLabel: '',
+    showCategories: true,
     searchHint: '搜索教材、数码、日用',
     page: 1,
     hasMore: true,
@@ -44,12 +45,21 @@ Page({
     const mode = course.get()
     const switched = this._mode && this._mode !== mode
     this._mode = mode
+    const course2 = mode === 'course2'
     this.setData({
       courseLabel: course.name(mode),
-      searchHint: mode === 'course2' ? '搜索书名' : '搜索教材、数码、日用'
+      showCategories: !course2,
+      searchHint: course2 ? '搜索书名' : '搜索教材、数码、日用'
     })
     getApp().refreshBadges()
-    if (switched) this.setData({ categories: [], categoryId: 0 })
+    if (switched) {
+      this.setData({
+        categories: [],
+        categoryId: 0,
+        bookCategory: course2,
+        bookGrade: course2 ? this.data.bookGrade : ''
+      })
+    }
     if (switched || !this.data.categories.length) this.loadCategories()
     if (this._shown) wx.pageScrollTo({ scrollTop: 0, duration: 0 })
     this._shown = true
