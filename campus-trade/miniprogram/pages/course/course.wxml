@@ -6,12 +6,12 @@
   </view>
 
   <view class="card choice {{current === 'course1' ? 'on' : ''}}" hover-class="press" bindtap="pick" data-mode="course1">
-    <view class="title">课程1 · 闲置交易</view>
+    <view class="title">{{titles.course1}}</view>
     <view class="desc">书籍和别的闲置都在。可以发布、浏览、模拟付款、面交，也有订单聊天、申诉和举报。</view>
   </view>
 
   <view class="card choice {{current === 'course2' ? 'on' : ''}}" hover-class="press" bindtap="pick" data-mode="course2">
-    <view class="title">课程2 · 纸质书</view>
+    <view class="title">{{titles.course2}}</view>
     <view class="desc">只卖纸质书。拍照后评估成色，再模拟付款、见面交货。</view>
   </view>
 </view>

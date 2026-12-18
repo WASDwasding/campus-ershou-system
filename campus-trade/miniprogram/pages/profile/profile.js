@@ -12,7 +12,7 @@ Page({
     const mode = course.get()
     this.setData({
       courseMode: mode,
-      courseLabel: mode === 'course2' ? '课程2 · 纸质书' : '课程1 · 闲置交易'
+      courseLabel: course.label(mode)
     })
     api.ensureMeta().catch(() => {})
     api.me().then((user) => {
