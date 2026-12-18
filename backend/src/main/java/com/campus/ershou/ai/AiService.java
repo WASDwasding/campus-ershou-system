@@ -129,7 +129,10 @@ public class AiService {
         if (goods == null || goods.getPrice() == null) {
             throw ApiException.of(ErrorCode.NOT_FOUND);
         }
-        consumeDaily("quote", userId);
+        Long exemptUserId = props.getAi().getQuoteQuotaExemptUserId();
+        if (exemptUserId == null || exemptUserId != userId) {
+            consumeDaily("quote", userId);
+        }
         List<AiPart> parts = new ArrayList<>();
         parts.add(AiPart.text(quoteInstruction(goods)));
         for (GoodsImageRow image : goodsMapper.listImages(List.of(goods.getId()))) {
