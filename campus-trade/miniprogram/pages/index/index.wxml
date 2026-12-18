@@ -14,7 +14,7 @@
     <text class="ph">{{searchHint}}</text>
   </view>
 
-  <view class="cat-grid {{categoryId ? 'cat-grid-filtering' : ''}}">
+  <view class="cat-grid {{categoryId ? 'cat-grid-filtering' : ''}}" wx:if="{{showCategories}}">
     <view
       class="cat {{categoryId === item.id ? 'cat-on' : ''}}"
       hover-class="cat-press"

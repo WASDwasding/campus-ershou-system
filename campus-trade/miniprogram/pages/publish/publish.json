@@ -3,6 +3,7 @@
   "navigationBarTextStyle": "black",
   "navigationBarTitleText": "发布商品",
   "usingComponents": {
-    "page-nav": "/components/page-nav/page-nav"
+    "page-nav": "/components/page-nav/page-nav",
+    "publish-steps": "/components/publish-steps/publish-steps"
   }
 }

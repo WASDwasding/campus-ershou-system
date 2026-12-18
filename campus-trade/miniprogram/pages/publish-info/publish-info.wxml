@@ -1,0 +1,43 @@
+<view class="page page-safe page-with-bar">
+  <page-nav title="商品信息" back="{{true}}" />
+  <publish-steps current="{{2}}" />
+
+  <view class="card box">
+    <view class="label first-label">标题（2–30 字）</view>
+    <input class="inp" maxlength="30" value="{{form.title}}" bindinput="setF" data-k="title" />
+
+    <view class="label">描述（1–500 字）</view>
+    <textarea class="area" maxlength="500" value="{{form.description}}" bindinput="setF" data-k="description" />
+
+    <view class="label">标价（元）</view>
+    <view class="price-field">
+      <text class="price-prefix">¥</text>
+      <input class="price-inp" type="digit" value="{{form.priceYuan}}" bindinput="setF" data-k="priceYuan" placeholder="0.00" placeholder-class="price-ph" />
+    </view>
+
+    <view class="label">原价（元，可空）</view>
+    <input class="inp" type="digit" value="{{form.originalYuan}}" bindinput="setF" data-k="originalYuan" />
+
+    <block wx:if="{{bookFlow}}">
+      <view class="label">版本（可选）</view>
+      <input class="inp" maxlength="40" value="{{form.edition}}" bindinput="setF" data-k="edition" />
+      <view class="label">ISBN（可选）</view>
+      <input class="inp" value="{{form.isbn}}" bindinput="setF" data-k="isbn" placeholder="10 或 13 位" placeholder-class="inp-ph" />
+    </block>
+    <block wx:else>
+      <view class="label">成色</view>
+      <picker range="{{conditionNames}}" bindchange="onCond">
+        <view class="inp pick-row">
+          <text class="pick-val">{{conditionNames[condIndex] || '请选择'}}</text>
+          <text class="pick-arr">›</text>
+        </view>
+      </picker>
+    </block>
+  </view>
+
+  <view class="pub-bar">
+    <view class="btn btn-primary" bindtap="next">
+      <text>下一步</text>
+    </view>
+  </view>
+</view>

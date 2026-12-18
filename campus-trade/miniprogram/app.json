@@ -4,6 +4,8 @@
     "pages/course/course",
     "pages/index/index",
     "pages/publish/publish",
+    "pages/publish-info/publish-info",
+    "pages/publish-meet/publish-meet",
     "pages/notifications/notifications",
     "pages/profile/profile",
     "pages/detail/detail",

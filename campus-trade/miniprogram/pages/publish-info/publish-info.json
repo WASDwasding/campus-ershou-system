@@ -1,0 +1,9 @@
+{
+  "navigationStyle": "custom",
+  "navigationBarTextStyle": "black",
+  "navigationBarTitleText": "商品信息",
+  "usingComponents": {
+    "page-nav": "/components/page-nav/page-nav",
+    "publish-steps": "/components/publish-steps/publish-steps"
+  }
+}
