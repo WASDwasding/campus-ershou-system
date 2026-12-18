@@ -1,8 +1,24 @@
 const KEY = 'ct_course'
 
+const NAMES = {
+  course1: '软件设计与体系结构',
+  course2: '软件需求工程'
+}
+
 function get() {
   const value = wx.getStorageSync(KEY)
   return value === 'course1' || value === 'course2' ? value : ''
+}
+
+function name(mode) {
+  return NAMES[mode || get()] || ''
+}
+
+function label(mode) {
+  const value = mode || get()
+  if (value === 'course1') return '课程1 · ' + NAMES.course1
+  if (value === 'course2') return '课程2 · ' + NAMES.course2
+  return ''
 }
 
 function set(value) {
@@ -42,4 +58,4 @@ function ensure() {
   return true
 }
 
-module.exports = { get, set, clear, isBook, allows, ensure }
+module.exports = { get, set, clear, name, label, isBook, allows, ensure }
