@@ -17,7 +17,7 @@ function buyBlockReason(item) {
 }
 
 Page({
-  data: { item: {}, quote: null, blockReason: '', canManagePhotos: false, error: '', courseMode: '' },
+  data: { item: {}, quote: null, quoteLoading: false, blockReason: '', canManagePhotos: false, error: '', courseMode: '' },
   onLoad(q) {
     this.id = q.id
     this._seq = 0
@@ -97,7 +97,9 @@ Page({
     }
   },
   loadQuote() {
-    api
+    if (this.data.quoteLoading) return
+    this.setData({ quoteLoading: true, quote: null })
+    return api
       .quote(this.id)
       .then((q) => {
         const available = !!(q && q.available && q.suggestedPrice != null && q.reason)
@@ -111,8 +113,14 @@ Page({
           }
         })
       })
-      .catch(() => {
-        this.setData({ quote: { available: false, priceText: '', reason: '', hint: '暂无建议价', disclaimer: '仅供参考' } })
+      .catch((err) => {
+        const hint = err && err.code === 'AI_DAILY_QUOTA'
+          ? '今日建议价次数已用完，每日限 20 次，北京时间明日零点恢复。'
+          : '建议价获取失败，请稍后重试。'
+        this.setData({ quote: { available: false, hint } })
+      })
+      .finally(() => {
+        this.setData({ quoteLoading: false })
       })
   },
   buy() {
