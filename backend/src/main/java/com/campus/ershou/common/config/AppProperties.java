@@ -343,6 +343,15 @@ public class AppProperties {
         private int draftPerMinute = 5;
         private int quotePerMinute = 10;
         private int bargainPerMinute = 10;
+        private Long quoteQuotaExemptUserId;
+
+        public Long getQuoteQuotaExemptUserId() {
+            return quoteQuotaExemptUserId;
+        }
+
+        public void setQuoteQuotaExemptUserId(Long quoteQuotaExemptUserId) {
+            this.quoteQuotaExemptUserId = quoteQuotaExemptUserId;
+        }
 
         public boolean isEnabled() {
             return enabled;

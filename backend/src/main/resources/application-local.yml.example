@@ -42,6 +42,8 @@ app:
     # public-base-url: https://simpleyi.site
     sign-key: PleaseChangeFileSignKeyToAtLeast16Chars
   ai:
+    # 可选。仅豁免一个测试用户的建议价每日额度，填写内部用户 ID，默认无人豁免。
+    # quote-quota-exempt-user-id: 12345
     # 视觉模型。不写 model 时用 application.yml 里的 qwen3-vl-flash。密钥不要提交。
     enabled: false
     base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
