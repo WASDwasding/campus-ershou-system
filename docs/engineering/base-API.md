@@ -665,6 +665,8 @@ Redis 键都加 `campus:`：`lock:goods:{id}` 5 秒；`idem:{userId}:{key}` 10 �
 
 `DONE` 且把握够：`grade` 为 A–E，`confidence` 为 0–100，`lowConfidence` 为 false。`defects[]` 每项是 `fileId`、`type`、`x`、`y`、`width`、`height`。坐标是这张照片上的千分比，0–1000，原点在左上角。`type`：`FOLDED_CORNER`、`STAIN`、`NOTE`、`MISSING_PAGE`、`WATER`、`DAMAGE`。没有框时 `defects` 为 `[]`。模型给的档位若高于瑕疵允许的档位，服务端改到更差的一档，`gradeCapped` 为 true，`capReason` 说明原因。
 
+评估成功且有档位时，`hint` 可包含模型对照片可见痕迹的简短说明。发布页结合 `photos`、`defects` 和 `capReason` 展示依据，保留原始评估档位和免责声明，卖家可另行选档。
+
 把握不够（置信度低于 55）、模型没有返回可用结果：`status` 仍是 `DONE`，`grade` 为 null，`lowConfidence` 为 true，`hint` 要求补拍或自己选。这种结果不能被写成模型确认的高等级。
 
 只拍到空白页，或画面里没有书：`NEED_RETAKE`，不给档位，不自动下架。`FAILED` 表示这次识别失败，可以再提交一次。

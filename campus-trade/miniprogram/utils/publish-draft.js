@@ -2,7 +2,7 @@ const api = require('./api')
 const session = require('./session')
 const course = require('./course')
 const { showError } = require('./request')
-const { yuanToFen, fenToYuan, chars, hasContact, imageUrl } = require('./format')
+const { yuanToFen, fenToYuan, chars, hasContact, imageUrl, labelOf } = require('./format')
 
 const MAX_IMAGES = 9
 const MAX_FILE_SIZE = 20 * 1024 * 1024
@@ -78,6 +78,7 @@ const state = {
   assessmentId: '',
   assessmentStatus: '',
   assessmentHint: '',
+  assessment: null,
   courseMode: '',
   priceRangeText: '',
   ready: false
@@ -114,6 +115,7 @@ function resetContent(bookFlow) {
   state.assessmentId = ''
   state.assessmentStatus = ''
   state.assessmentHint = ''
+  state.assessment = null
   state.priceRangeText = ''
   state.bookFlow = !!bookFlow
   state.textbook = true
@@ -152,6 +154,7 @@ function view() {
     assessmentId: state.assessmentId,
     assessmentStatus: state.assessmentStatus,
     assessmentHint: state.assessmentHint,
+    assessment: state.assessment,
     courseMode: state.courseMode,
     priceRangeText: state.priceRangeText,
     ready: state.ready,
@@ -215,6 +218,7 @@ function boot() {
     state.assessmentId = ''
     state.assessmentStatus = ''
     state.assessmentHint = ''
+    state.assessment = null
     state.priceRangeText = ''
   }
   state.goodsId = editId || ''
@@ -255,7 +259,7 @@ function prepare() {
       state.bookKinds = bookKinds
       state.bookKindNames = bookKinds.map((item) => item.label)
       state.bookGrades = bookGrades
-      state.bookGradeNames = bookGrades.map((item) => item.label)
+      state.bookGradeNames = bookGrades.map((item) => item.value + ' · ' + item.label)
       state.bookFlow = !editId && course.isBook(category)
       state.textbook = !kind || kind.value === 'TEXTBOOK'
       state.courseMode = course.get()
@@ -373,6 +377,7 @@ function clearAssessment() {
   state.assessmentId = ''
   state.assessmentStatus = ''
   state.assessmentHint = ''
+  state.assessment = null
   state.bookGradeIndex = -1
   state.priceRangeText = ''
   emit()
@@ -741,6 +746,27 @@ function currentPhotoKey(bookKind) {
   return bookKind + '|' + state.bookSlots.map((slot) => slot.role + ':' + slot.fileId).join(',')
 }
 
+function assessmentSummary(row) {
+  if (row.lowConfidence || !row.grade) {
+    return { title: '暂无法判断成色', reason: row.hint || '请补拍或自行选择成色。' }
+  }
+  const marks = []
+  for (const defect of row.defects || []) {
+    const photo = (row.photos || []).find((item) => item.fileId === defect.fileId)
+    const role = photo ? labelOf('bookPhotoRole', photo.role) : ''
+    const mark = role + labelOf('bookDefect', defect.type)
+    if (!marks.includes(mark)) marks.push(mark)
+  }
+  const fallback = marks.length ? '多种瑕疵同时出现时，按较差的一档评定。'
+    : row.grade === 'A' ? '上传的照片中未检出明显瑕疵，请核对实物。' : '未返回具体瑕疵位置，请对照照片核实档位。'
+  return {
+    title: 'AI 评估 · ' + row.grade + ' 档',
+    reason: row.hint || fallback,
+    marks: marks.join('、'),
+    cap: row.gradeCapped ? row.capReason : ''
+  }
+}
+
 function submitBook() {
   if (submitting) return
   const fields = bookPayload()
@@ -777,7 +803,8 @@ function submitBook() {
     photoKey = key
     state.assessmentId = row.assessmentId
     state.assessmentStatus = 'DONE'
-    state.assessmentHint = row.hint || row.capReason || row.disclaimer || '请确认成色后再发布'
+    state.assessment = assessmentSummary(row)
+    state.assessmentHint = row.disclaimer || '识别结果供卖家确认，不代表平台保证成色'
     state.bookGradeIndex = gradeIndex
     emit()
     scheduleRange()
