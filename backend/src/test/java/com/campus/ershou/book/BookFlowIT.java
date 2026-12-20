@@ -186,7 +186,7 @@ class BookFlowIT {
     void sellerConfirmsCappedGradeAndBuyersCanFilterIt() throws Exception {
         reply("""
                 {"isBook":true,"blankPage":false,"grade":"A","confidence":90,
-                 "defects":[{"role":"INNER","type":"FOLDED_CORNER","x":100,"y":120,"width":200,"height":80}]}
+                 "observation":"内页左上角有折痕。","defects":[{"role":"INNER","type":"FOLDED_CORNER","x":100,"y":120,"width":200,"height":80}]}
                 """);
         String seller = login(SELLER_NO);
         String buyer = login(BUYER_NO);
@@ -196,6 +196,7 @@ class BookFlowIT {
                 .andExpect(jsonPath("$.data.status").value("DONE"))
                 .andExpect(jsonPath("$.data.grade").value("B"))
                 .andExpect(jsonPath("$.data.gradeCapped").value(true))
+                .andExpect(jsonPath("$.data.hint").value("内页左上角有折痕。"))
                 .andExpect(jsonPath("$.data.defects[0].type").value("FOLDED_CORNER"));
 
         mockMvc.perform(post("/api/books/price-range")

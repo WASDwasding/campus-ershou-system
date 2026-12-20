@@ -29,6 +29,12 @@
     <input class="inp" placeholder="例如 高数，高等数学" placeholder-class="inp-ph" value="{{form.aliasesText}}" bindinput="setF" data-k="aliasesText" />
 
     <block wx:if="{{bookFlow && assessmentStatus === 'DONE'}}">
+      <view class="assessment" wx:if="{{assessment}}">
+        <view class="assessment-title">{{assessment.title}}</view>
+        <view>{{assessment.reason}}</view>
+        <view wx:if="{{assessment.marks}}">识别到的瑕疵：{{assessment.marks}}</view>
+        <view wx:if="{{assessment.cap}}">{{assessment.cap}}</view>
+      </view>
       <view class="label">确认成色</view>
       <picker range="{{bookGradeNames}}" bindchange="onBookGrade">
         <view class="inp pick-row">
